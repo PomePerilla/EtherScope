@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Packet Meridian",
+  "version": "3.0.0-preview.2",
+  "identifier": "io.packetmeridian.preview",
+  "build": {"frontendDist": "../dist", "devUrl": "http://localhost:1420", "beforeDevCommand": "npm run dev", "beforeBuildCommand": "npm run build"},
+  "app": {
+    "windows": [],
+    "security": {"csp":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' asset: data:; connect-src ipc: http://ipc.localhost"}
+  },
+  "bundle": {"active": false, "icon": ["icons/packet-meridian.ico", "icons/packet-meridian.png"]}
+}

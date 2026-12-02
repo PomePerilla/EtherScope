@@ -1,0 +1,19 @@
+[workspace]
+members = ["rust/core", "rust/capture", "rust/engine", "desktop/src-tauri"]
+default-members = ["rust/core", "rust/capture", "rust/engine"]
+resolver = "2"
+
+[workspace.package]
+version = "3.0.0-preview.2"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+thiserror = "2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"

@@ -6,3 +6,8 @@
 *.user
 __pycache__/
 *.pyc
+/target/
+/desktop/node_modules/
+/desktop/dist/
+/desktop/src-tauri/gen/
+/node_modules/.vitest-cache/

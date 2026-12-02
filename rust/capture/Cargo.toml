@@ -1,0 +1,9 @@
+[package]
+name = "etherscope-capture"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+etherscope-core = { path = "../core" }
+libloading = "0.8"

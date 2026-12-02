@@ -1,0 +1,88 @@
+{
+  "project": "EtherScope",
+  "primary_task": "捕获或打开报文，筛选并定位到字段、字节和会话",
+  "layout": "monitor-analysis",
+  "source_context": [
+    "source_id",
+    "data_generation",
+    "analysis_generation",
+    "packet_id"
+  ],
+  "actions": {
+    "primary": "开始／停止",
+    "secondary": [
+      "打开",
+      "保存",
+      "显示筛选"
+    ],
+    "analysis": [
+      "TCP 会话",
+      "应用分析"
+    ],
+    "more": [
+      "捕获设置",
+      "录制",
+      "TLS 密钥",
+      "统计",
+      "诊断",
+      "视图与外观"
+    ]
+  },
+  "states": [
+    "idle",
+    "starting",
+    "capturing",
+    "waiting",
+    "empty_filtered",
+    "opening",
+    "exporting",
+    "recording",
+    "failed",
+    "stopping"
+  ],
+  "languages": [
+    "zh-CN",
+    "zh-TW",
+    "en"
+  ],
+  "minimum_window": [
+    900,
+    580
+  ],
+  "verification": {
+    "sizes": [
+      [
+        900,
+        580
+      ],
+      [
+        1024,
+        768
+      ],
+      [
+        1440,
+        900
+      ]
+    ],
+    "themes": [
+      "dark",
+      "light"
+    ],
+    "scales": [
+      1,
+      1.5,
+      2
+    ],
+    "performance": "60 秒，每秒 1,000 包，普通与大消息，私有内存目标 256 MiB"
+  },
+  "token_overrides": {
+    "metrics": {
+      "row_height": 24,
+      "control_height": 32
+    },
+    "themes": {
+      "dark": "Carbon Gray 100",
+      "light": "Carbon Gray 10"
+    }
+  }
+}

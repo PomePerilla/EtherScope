@@ -1,0 +1,19 @@
+{
+  "project": "EtherScope Rust Preview",
+  "primary_task": "持续捕获报文，筛选并查看字段、原始字节和来源绑定的应用分析",
+  "layout": "monitor-analysis",
+  "source_context": ["source_id", "data_generation", "analysis_generation", "entity_id"],
+  "actions": {
+    "primary": "开始", "secondary": ["停止", "打开", "保存"],
+    "analysis": ["TCP 会话", "应用分析"], "more": ["捕获设置", "TLS 密钥", "外观与语言"]
+  },
+  "states": ["idle", "starting", "running", "waiting", "empty_filtered", "failed", "stopping", "exporting"],
+  "languages": ["zh_CN", "zh_TW", "en"],
+  "minimum_window": [900, 580],
+  "verification": {
+    "sizes": [[900, 580], [1024, 768], [1440, 900]],
+    "themes": ["dark", "light"], "scales": [1, 1.5, 2],
+    "performance": "60 秒 1000 pps；UI 心跳 P99 <=10ms、最大 <=250ms、停止 <=1000ms；整应用峰值私有内存 <=256 MiB"
+  },
+  "token_overrides": {}
+}

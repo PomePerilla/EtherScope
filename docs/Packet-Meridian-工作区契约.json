@@ -1,0 +1,27 @@
+{
+  "project": "Packet Meridian",
+  "primary_task": "选择来源，捕获或打开报文，定位字段与字节",
+  "layout": "monitor-analysis",
+  "destinations": ["capture", "traffic", "sessions"],
+  "source_context": ["source_id", "data_generation", "analysis_generation", "packet_id"],
+  "actions": {
+    "primary": "开始／停止",
+    "secondary": ["打开文件", "筛选", "导出"],
+    "analysis": ["TCP 会话", "应用分析"],
+    "more": ["统计", "诊断", "录制", "TLS 密钥", "外观与语言"]
+  },
+  "states": ["idle", "starting", "capturing", "waiting", "empty_filtered", "opening", "exporting", "recording", "failed", "stopping"],
+  "languages": ["zh-CN", "zh-TW", "en"],
+  "minimum_window": [900, 580],
+  "traffic_view": {
+    "initial": "tracks",
+    "viewport": "默认同屏显示流量汇总与协议轨道，共用可视时间范围；全程导航条显示统计波形、当前范围和左右平移。协议轨道读取保留报文，汇总沿用全程账本。",
+    "gestures": ["双指横滑", "捏合锚点缩放", "Shift 拖动", "中键拖动", "键盘左右及 + / - / 0"]
+  },
+  "verification": {
+    "sizes": [[900, 580], [1024, 768], [1440, 900]],
+    "themes": ["white", "g100"],
+    "scales": [1, 1.5, 2],
+    "performance": "普通和大消息各 60 秒、1,000 包／秒。记录整进程树私有内存峰值，不设固定验收上限。"
+  }
+}

@@ -1,0 +1,3862 @@
+[
+  [
+    "%1\n未找到文件。\n请检查文件名。",
+    "%1\nFile not found.\nCheck the file name.",
+    "%1\n找不到檔案。\n請檢查檔案名稱。"
+  ],
+  [
+    "%1 已存在。\n是否替换?",
+    "%1 already exists.\nReplace it?",
+    "%1 已存在。\n是否取代?"
+  ],
+  [
+    "ICMP 类型无效",
+    "Invalid ICMP type",
+    "ICMP 類型無效"
+  ],
+  [
+    "IPv4 地址无效",
+    "Invalid IPv4 address",
+    "IPv4 位址無效"
+  ],
+  [
+    "IPv6 地址无效",
+    "Invalid IPv6 address",
+    "IPv6 位址無效"
+  ],
+  [
+    "MAC 地址无效",
+    "Invalid MAC address",
+    "MAC 位址無效"
+  ],
+  [
+    "Npcap 不可用",
+    "Npcap unavailable",
+    "Npcap 無法使用"
+  ],
+  [
+    "Npcap 未安装",
+    "Npcap not installed",
+    "未安裝 Npcap"
+  ],
+  [
+    "Npcap 运行库不完整",
+    "Incomplete Npcap runtime",
+    "Npcap 執行階段不完整"
+  ],
+  [
+    "PCAP 快照长度异常",
+    "Invalid PCAP snapshot length",
+    "PCAP 快照長度異常"
+  ],
+  [
+    "PCAP 数据包内容被截断",
+    "PCAP packet data truncated",
+    "PCAP 封包資料遭截斷"
+  ],
+  [
+    "PCAP 数据包记录头被截断",
+    "PCAP packet record header truncated",
+    "PCAP 封包記錄標頭遭截斷"
+  ],
+  [
+    "PCAP 数据包长度或时间戳异常",
+    "Invalid PCAP packet length or timestamp",
+    "PCAP 封包長度或時間戳記異常"
+  ],
+  [
+    "PCAP 文件 (*.pcap *.cap)",
+    "PCAP files (*.pcap *.cap)",
+    "PCAP 檔案 (*.pcap *.cap)"
+  ],
+  [
+    "PCAP 文件 (*.pcap)",
+    "PCAP files (*.pcap)",
+    "PCAP 檔案 (*.pcap)"
+  ],
+  [
+    "PCAP 文件写入失败",
+    "Cannot write PCAP file",
+    "無法寫入 PCAP 檔案"
+  ],
+  [
+    "PCAP 文件头被截断",
+    "PCAP file header truncated",
+    "PCAP 檔案標頭遭截斷"
+  ],
+  [
+    "TCP 会话",
+    "TCP conversations",
+    "TCP 會話"
+  ],
+  [
+    "一致",
+    "Valid",
+    "一致"
+  ],
+  [
+    "上一页",
+    "Previous",
+    "上一頁"
+  ],
+  [
+    "上层协议",
+    "Upper-layer protocol",
+    "上層協定"
+  ],
+  [
+    "上级目录",
+    "Parent directory",
+    "上層目錄"
+  ],
+  [
+    "下一跳",
+    "Next hop",
+    "下一跳"
+  ],
+  [
+    "下一页",
+    "Next",
+    "下一頁"
+  ],
+  [
+    "下一首部",
+    "Next header",
+    "下一首部"
+  ],
+  [
+    "不一致",
+    "Invalid",
+    "不一致"
+  ],
+  [
+    "不作推断",
+    "Not inferred",
+    "不作推斷"
+  ],
+  [
+    "不可用",
+    "Unavailable",
+    "不可用"
+  ],
+  [
+    "不完整首部",
+    "Incomplete header",
+    "不完整首部"
+  ],
+  [
+    "不推断上层协议",
+    "Upper-layer protocol not inferred",
+    "不推斷上層協定"
+  ],
+  [
+    "不支持的",
+    "Unsupported",
+    "不支持的"
+  ],
+  [
+    "不支持的 PCAP 版本",
+    "Unsupported PCAP version",
+    "不支援的 PCAP 版本"
+  ],
+  [
+    "不支持的链路类型",
+    "Unsupported link type",
+    "不支持的鏈路類型"
+  ],
+  [
+    "不是",
+    "is not",
+    "不是"
+  ],
+  [
+    "不能作为以太网帧解析",
+    "Cannot decode as Ethernet",
+    "不能作為以太網幀解析"
+  ],
+  [
+    "不解析空载荷或",
+    "Empty payload not decoded",
+    "不解析空載荷或"
+  ],
+  [
+    "不进行重组",
+    "Reassembly unavailable",
+    "不進行重組"
+  ],
+  [
+    "不递归解析",
+    "Nested decoding unavailable",
+    "不遞歸解析"
+  ],
+  [
+    "丢弃",
+    "Dropped",
+    "丟棄"
+  ],
+  [
+    "个解析上限",
+    "Decode limit",
+    "個解析上限"
+  ],
+  [
+    "中途捕获",
+    "Midstream",
+    "中途擷取"
+  ],
+  [
+    "主机不可达",
+    "Host unreachable",
+    "主機不可達"
+  ],
+  [
+    "事件",
+    "Events",
+    "事件"
+  ],
+  [
+    "事件覆盖",
+    "Overwritten events",
+    "事件覆蓋"
+  ],
+  [
+    "仅支持经典",
+    "Only classic",
+    "僅支持經典"
+  ],
+  [
+    "仅支持经典 PCAP；PCAPNG 请先用 Wireshark 另存为 PCAP",
+    "Only classic PCAP is supported; convert PCAPNG to PCAP with Wireshark",
+    "僅支援傳統 PCAP；請先使用 Wireshark 將 PCAPNG 另存為 PCAP"
+  ],
+  [
+    "仅解析",
+    "Decodes only",
+    "僅解析"
+  ],
+  [
+    "代码",
+    "Code",
+    "代碼"
+  ],
+  [
+    "代码应为",
+    "Expected code",
+    "代碼應為"
+  ],
+  [
+    "以太网帧",
+    "Ethernet frame",
+    "以太網幀"
+  ],
+  [
+    "任一方向",
+    "Either",
+    "任一方向"
+  ],
+  [
+    "任务已关闭",
+    "Task closed",
+    "任務已關閉"
+  ],
+  [
+    "优先级",
+    "Priority",
+    "優先級"
+  ],
+  [
+    "会话",
+    "Conversation",
+    "會話"
+  ],
+  [
+    "会话 %1",
+    "Conversation %1",
+    "會話 %1"
+  ],
+  [
+    "会话已覆盖",
+    "Conversation overwritten",
+    "會話已覆蓋"
+  ],
+  [
+    "传输中",
+    "In transit",
+    "傳輸中"
+  ],
+  [
+    "传输控制协议",
+    "Transmission Control Protocol",
+    "傳輸控制協定"
+  ],
+  [
+    "使用指定的设置文件",
+    "Use a settings file",
+    "使用指定的設定檔案"
+  ],
+  [
+    "保存",
+    "Save",
+    "儲存"
+  ],
+  [
+    "保存位置:",
+    "Save in:",
+    "儲存位置:"
+  ],
+  [
+    "保存启动失败",
+    "Export could not start",
+    "儲存啟動失敗"
+  ],
+  [
+    "保存文件",
+    "Save file",
+    "儲存檔案"
+  ],
+  [
+    "保留",
+    "Retained",
+    "保留"
+  ],
+  [
+    "保留位",
+    "Reserved bits",
+    "保留位"
+  ],
+  [
+    "保留原始字节",
+    "Raw bytes retained",
+    "保留原始位元組"
+  ],
+  [
+    "保留原始数据",
+    "Raw data retained",
+    "保留原始資料"
+  ],
+  [
+    "保留字段",
+    "Reserved",
+    "保留欄位"
+  ],
+  [
+    "修改时间",
+    "Date modified",
+    "修改時間"
+  ],
+  [
+    "值",
+    "Value",
+    "值"
+  ],
+  [
+    "偏移",
+    "Offset",
+    "偏移"
+  ],
+  [
+    "停止",
+    "Stop",
+    "停止"
+  ],
+  [
+    "停止中",
+    "Stopping",
+    "停止中"
+  ],
+  [
+    "停止事件创建失败",
+    "Cannot create stop event",
+    "停止事件創建失敗"
+  ],
+  [
+    "元信息的",
+    "Metadata",
+    "元信息的"
+  ],
+  [
+    "全部",
+    "All",
+    "全部"
+  ],
+  [
+    "全部协议",
+    "All protocols",
+    "全部協定"
+  ],
+  [
+    "公共首部被截断",
+    "Common header truncated",
+    "公共首部被截斷"
+  ],
+  [
+    "关联包号",
+    "Related packet",
+    "關聯包號"
+  ],
+  [
+    "关闭",
+    "Close",
+    "關閉"
+  ],
+  [
+    "其他",
+    "Other",
+    "其他"
+  ],
+  [
+    "其他不可达原因",
+    "Other unreachable reason",
+    "其他不可達原因"
+  ],
+  [
+    "其他链路",
+    "Other link",
+    "其他鏈路"
+  ],
+  [
+    "冲突字节",
+    "Conflicting bytes",
+    "沖突位元組"
+  ],
+  [
+    "准备文件",
+    "Preparing file",
+    "準備檔案"
+  ],
+  [
+    "分析中",
+    "Analyzing",
+    "分析中"
+  ],
+  [
+    "分片",
+    "Fragment",
+    "分片"
+  ],
+  [
+    "分片重组超时",
+    "Fragment reassembly timeout",
+    "分片重組超時"
+  ],
+  [
+    "分片首部",
+    "Fragment header",
+    "分片首部"
+  ],
+  [
+    "列表",
+    "List",
+    "清單"
+  ],
+  [
+    "删除",
+    "Delete",
+    "刪除"
+  ],
+  [
+    "刷新接口",
+    "Refresh interfaces",
+    "刷新接口"
+  ],
+  [
+    "前缀",
+    "Prefix",
+    "前綴"
+  ],
+  [
+    "前缀信息选项长度异常",
+    "Invalid prefix information option length",
+    "前綴信息選項長度異常"
+  ],
+  [
+    "前缀长度",
+    "Prefix length",
+    "前綴長度"
+  ],
+  [
+    "前缀长度超过",
+    "Prefix length exceeds",
+    "前綴長度超過"
+  ],
+  [
+    "前进",
+    "Forward",
+    "下一頁"
+  ],
+  [
+    "剩余段数",
+    "Segments left",
+    "剩余段數"
+  ],
+  [
+    "加密数据不解密",
+    "Encrypted data",
+    "加密資料不解密"
+  ],
+  [
+    "加密载荷",
+    "Encrypted payload",
+    "加密載荷"
+  ],
+  [
+    "包",
+    "Packets",
+    "包"
+  ],
+  [
+    "包号",
+    "Packet",
+    "封包編號"
+  ],
+  [
+    "包速率",
+    "Packet rate",
+    "包速率"
+  ],
+  [
+    "区分服务",
+    "Differentiated services",
+    "區分服務"
+  ],
+  [
+    "协议",
+    "Protocol",
+    "協定"
+  ],
+  [
+    "协议不可达",
+    "Protocol unreachable",
+    "協定不可達"
+  ],
+  [
+    "协议分析器",
+    "Protocol analyzer",
+    "協定分析器"
+  ],
+  [
+    "协议地址长度",
+    "Protocol address length",
+    "協定位址長度"
+  ],
+  [
+    "协议类型",
+    "Protocol type",
+    "協定類型"
+  ],
+  [
+    "占用",
+    "Memory",
+    "占用"
+  ],
+  [
+    "原因",
+    "Reason",
+    "原因"
+  ],
+  [
+    "原始",
+    "Original",
+    "原始"
+  ],
+  [
+    "原始字节",
+    "Raw bytes",
+    "原始位元組"
+  ],
+  [
+    "原始长度",
+    "Original length",
+    "原始長度"
+  ],
+  [
+    "原始长度小于捕获长度",
+    "Original length below captured length",
+    "原始長度小于擷取長度"
+  ],
+  [
+    "参数问题",
+    "Parameter problem",
+    "參數問題"
+  ],
+  [
+    "发送者",
+    "Sender",
+    "發送者"
+  ],
+  [
+    "取消",
+    "Cancel",
+    "取消"
+  ],
+  [
+    "另存为",
+    "Save as",
+    "另存為"
+  ],
+  [
+    "只读",
+    "Read-only",
+    "唯讀"
+  ],
+  [
+    "可达时间",
+    "Reachable time",
+    "可達時間"
+  ],
+  [
+    "名称",
+    "Name",
+    "名稱"
+  ],
+  [
+    "后到补齐",
+    "Gap filled",
+    "后到補齊"
+  ],
+  [
+    "后退",
+    "Back",
+    "上一頁"
+  ],
+  [
+    "否",
+    "No",
+    "否"
+  ],
+  [
+    "回显应答",
+    "Echo reply",
+    "回顯應答"
+  ],
+  [
+    "回显请求",
+    "Echo request",
+    "回顯請求"
+  ],
+  [
+    "固定首部被截断",
+    "Fixed header truncated",
+    "固定首部被截斷"
+  ],
+  [
+    "地址",
+    "Address",
+    "位址"
+  ],
+  [
+    "地址字段被截断",
+    "Address field truncated",
+    "位址欄位被截斷"
+  ],
+  [
+    "地址无效",
+    "Invalid address",
+    "位址無效"
+  ],
+  [
+    "地址格式",
+    "Address format",
+    "位址格式"
+  ],
+  [
+    "地址筛选",
+    "Addresses",
+    "位址篩選"
+  ],
+  [
+    "地址解析协议",
+    "Address Resolution Protocol",
+    "位址解析協定"
+  ],
+  [
+    "基本首部",
+    "Base header",
+    "基本首部"
+  ],
+  [
+    "填充",
+    "Padding",
+    "填充"
+  ],
+  [
+    "大小",
+    "Size",
+    "大小"
+  ],
+  [
+    "字段",
+    "Fields",
+    "欄位"
+  ],
+  [
+    "字段上限",
+    "Field limit",
+    "欄位上限"
+  ],
+  [
+    "字节",
+    "Bytes",
+    "位元組"
+  ],
+  [
+    "字节 %1-%2 / %3",
+    "Bytes %1-%2 / %3",
+    "位元組 %1-%2 / %3"
+  ],
+  [
+    "完整性校验值",
+    "Integrity check value",
+    "完整性校驗值"
+  ],
+  [
+    "定位",
+    "Locate",
+    "定位"
+  ],
+  [
+    "实时",
+    "Live",
+    "即時"
+  ],
+  [
+    "实时抓包当前仅支持",
+    "Live capture requires",
+    "即時抓包當前僅支持"
+  ],
+  [
+    "实时抓包当前仅支持 Windows Npcap",
+    "Live capture requires Windows and Npcap",
+    "即時擷取需要 Windows 與 Npcap"
+  ],
+  [
+    "导出引用",
+    "Export references",
+    "匯出引用"
+  ],
+  [
+    "封装安全载荷",
+    "Encapsulating Security Payload",
+    "封裝安全載荷"
+  ],
+  [
+    "封装类型",
+    "Encapsulated type",
+    "封裝類型"
+  ],
+  [
+    "就绪",
+    "Ready",
+    "就緒"
+  ],
+  [
+    "尾部缺口",
+    "Missing suffix",
+    "尾部缺口"
+  ],
+  [
+    "已保存",
+    "Saved",
+    "已儲存"
+  ],
+  [
+    "已保存 %1 包",
+    "Saved packets: %1",
+    "已儲存封包：%1"
+  ],
+  [
+    "已停止",
+    "Stopped",
+    "已停止"
+  ],
+  [
+    "已取消",
+    "Cancelled",
+    "已取消"
+  ],
+  [
+    "已确认",
+    "Acknowledged",
+    "已確認"
+  ],
+  [
+    "已结束",
+    "Finished",
+    "已結束"
+  ],
+  [
+    "已见",
+    "Observed",
+    "已見"
+  ],
+  [
+    "已设置",
+    "Set",
+    "已設定"
+  ],
+  [
+    "已重组",
+    "Reassembled",
+    "已重組"
+  ],
+  [
+    "序列号",
+    "Sequence number",
+    "序列號"
+  ],
+  [
+    "序号",
+    "Number",
+    "序號"
+  ],
+  [
+    "序号边界",
+    "Sequence boundary",
+    "序號邊界"
+  ],
+  [
+    "应用",
+    "Apply",
+    "套用"
+  ],
+  [
+    "应答",
+    "Response",
+    "應答"
+  ],
+  [
+    "开始",
+    "Start",
+    "開始"
+  ],
+  [
+    "异常",
+    "Malformed",
+    "異常"
+  ],
+  [
+    "异常选项",
+    "Invalid option",
+    "異常選項"
+  ],
+  [
+    "引用的",
+    "Quoted",
+    "引用的"
+  ],
+  [
+    "引用的原始",
+    "Quoted original",
+    "引用的原始"
+  ],
+  [
+    "当前跳数限制",
+    "Current hop limit",
+    "當前跳數限制"
+  ],
+  [
+    "待保存数据包的链路",
+    "Export packet link",
+    "待儲存封包的鏈路"
+  ],
+  [
+    "待保存数据包的链路、长度或时间戳无效",
+    "Invalid export packet link, length or timestamp",
+    "匯出封包的鏈結、長度或時間戳記無效"
+  ],
+  [
+    "待重组",
+    "Not reassembled",
+    "待重組"
+  ],
+  [
+    "快照包数",
+    "Snapshot packets",
+    "快照封包數"
+  ],
+  [
+    "快照长度异常",
+    "Invalid snapshot length",
+    "快照長度異常"
+  ],
+  [
+    "总长度",
+    "Total length",
+    "總長度"
+  ],
+  [
+    "我的计算机",
+    "My Computer",
+    "我的電腦"
+  ],
+  [
+    "所有文件 (*)",
+    "All files (*)",
+    "所有檔案 (*)"
+  ],
+  [
+    "打开",
+    "Open",
+    "開啟"
+  ],
+  [
+    "打开文件",
+    "Open file",
+    "開啟檔案"
+  ],
+  [
+    "扩展首部",
+    "Extension header",
+    "擴展首部"
+  ],
+  [
+    "扩展首部被截断",
+    "Extension header truncated",
+    "擴展首部被截斷"
+  ],
+  [
+    "扩展首部超过",
+    "Extension headers exceed",
+    "擴展首部超過"
+  ],
+  [
+    "扩展首部长度异常或被截断",
+    "Invalid or truncated extension header",
+    "擴展首部長度異常或被截斷"
+  ],
+  [
+    "报文已被筛选",
+    "Packet hidden by filter",
+    "封包已被篩選"
+  ],
+  [
+    "报文已覆盖",
+    "Packet overwritten",
+    "封包已覆蓋"
+  ],
+  [
+    "持续",
+    "Duration",
+    "持續"
+  ],
+  [
+    "指针",
+    "Pointer",
+    "指針"
+  ],
+  [
+    "捕获",
+    "Captured",
+    "擷取"
+  ],
+  [
+    "捕获中",
+    "Capturing",
+    "擷取中"
+  ],
+  [
+    "捕获内容",
+    "Captured content",
+    "擷取內容"
+  ],
+  [
+    "捕获过滤",
+    "Capture filter",
+    "擷取過濾"
+  ],
+  [
+    "捕获过滤包含无效字符",
+    "Invalid character in capture filter",
+    "擷取過濾包含無效字符"
+  ],
+  [
+    "捕获过滤安装失败",
+    "Cannot install capture filter",
+    "擷取過濾安裝失敗"
+  ],
+  [
+    "捕获过滤无效",
+    "Invalid capture filter",
+    "擷取過濾無效"
+  ],
+  [
+    "捕获长度",
+    "Captured length",
+    "擷取長度"
+  ],
+  [
+    "捕获长度小于原始帧长",
+    "Captured length below original frame length",
+    "擷取長度小于原始幀長"
+  ],
+  [
+    "接口链路类型不支持",
+    "Unsupported interface link type",
+    "接口鏈路類型不支持"
+  ],
+  [
+    "提示",
+    "Warning",
+    "提示"
+  ],
+  [
+    "握手",
+    "Handshake",
+    "交握"
+  ],
+  [
+    "握手完成",
+    "Handshake complete",
+    "交握完成"
+  ],
+  [
+    "握手未完整",
+    "Handshake incomplete",
+    "交握未完成"
+  ],
+  [
+    "摘要",
+    "Summary",
+    "摘要"
+  ],
+  [
+    "操作",
+    "Operation",
+    "操作"
+  ],
+  [
+    "数据",
+    "Data",
+    "資料"
+  ],
+  [
+    "数据偏移异常",
+    "Invalid data offset",
+    "資料偏移異常"
+  ],
+  [
+    "数据冲突",
+    "Conflicting data",
+    "資料沖突"
+  ],
+  [
+    "数据包内容被截断",
+    "Packet data truncated",
+    "封包內容被截斷"
+  ],
+  [
+    "数据包记录头被截断",
+    "Packet record header truncated",
+    "封包記錄頭被截斷"
+  ],
+  [
+    "数据包超过队列预算",
+    "Packet exceeds queue budget",
+    "封包超過佇列預算"
+  ],
+  [
+    "数据包过大",
+    "Packet too large",
+    "封包過大"
+  ],
+  [
+    "数据包长度或时间戳异常",
+    "Invalid packet length or timestamp",
+    "封包長度或時間戳異常"
+  ],
+  [
+    "数据字段",
+    "Data field",
+    "資料欄位"
+  ],
+  [
+    "数据报被截断",
+    "Datagram truncated",
+    "資料報被截斷"
+  ],
+  [
+    "数据长度",
+    "Data length",
+    "資料長度"
+  ],
+  [
+    "文件",
+    "File",
+    "檔案"
+  ],
+  [
+    "文件保存失败",
+    "Cannot save file",
+    "檔案儲存失敗"
+  ],
+  [
+    "文件写入失败",
+    "Cannot write file",
+    "檔案寫入失敗"
+  ],
+  [
+    "文件准备失败",
+    "Cannot prepare file",
+    "檔案準備失敗"
+  ],
+  [
+    "文件名:",
+    "File name:",
+    "檔案名稱:"
+  ],
+  [
+    "文件头被截断",
+    "File header truncated",
+    "檔案頭被截斷"
+  ],
+  [
+    "文件夹",
+    "Folder",
+    "資料夾"
+  ],
+  [
+    "文件类型:",
+    "Files of type:",
+    "檔案類型:"
+  ],
+  [
+    "新建文件夹",
+    "New folder",
+    "新增資料夾"
+  ],
+  [
+    "方向",
+    "Direction",
+    "方向"
+  ],
+  [
+    "无下一首部",
+    "No next header",
+    "無下一首部"
+  ],
+  [
+    "无匹配报文",
+    "No matching packets",
+    "無匹配封包"
+  ],
+  [
+    "无可用接口",
+    "No interfaces",
+    "無可用接口"
+  ],
+  [
+    "无法定位系统目录",
+    "Cannot locate system directory",
+    "無法定位系統目錄"
+  ],
+  [
+    "无法打开",
+    "Cannot open",
+    "無法打開"
+  ],
+  [
+    "无法打开 PCAP 文件",
+    "Cannot open PCAP file",
+    "無法開啟 PCAP 檔案"
+  ],
+  [
+    "无法打开接口",
+    "Cannot open interface",
+    "無法打開接口"
+  ],
+  [
+    "时间",
+    "Time",
+    "時間"
+  ],
+  [
+    "时间戳",
+    "Timestamp",
+    "時間戳"
+  ],
+  [
+    "时间戳指针异常",
+    "Invalid timestamp pointer",
+    "時間戳指針異常"
+  ],
+  [
+    "时间戳格式异常",
+    "Invalid timestamp format",
+    "時間戳格式異常"
+  ],
+  [
+    "时间戳长度异常",
+    "Invalid timestamp length",
+    "時間戳長度異常"
+  ],
+  [
+    "时间超过",
+    "Time exceeded",
+    "時間超過"
+  ],
+  [
+    "是",
+    "Yes",
+    "是"
+  ],
+  [
+    "显示",
+    "Displayed",
+    "顯示"
+  ],
+  [
+    "显示详细信息",
+    "Show details",
+    "顯示詳細資料"
+  ],
+  [
+    "显示隐藏文件",
+    "Show hidden files",
+    "顯示隱藏檔案"
+  ],
+  [
+    "暂不支持声明了",
+    "Unsupported declared",
+    "暫不支持聲明了"
+  ],
+  [
+    "暂不支持声明了 FCS 元信息的 PCAP，请先转换",
+    "Unsupported PCAP FCS metadata",
+    "不支援的 PCAP FCS 中繼資料"
+  ],
+  [
+    "更多",
+    "More",
+    "更多"
+  ],
+  [
+    "更多分片",
+    "More fragments",
+    "更多分片"
+  ],
+  [
+    "最近位置",
+    "Recent places",
+    "最近位置"
+  ],
+  [
+    "有效寿命",
+    "Valid lifetime",
+    "有效壽命"
+  ],
+  [
+    "有效载荷被截断",
+    "Payload truncated",
+    "有效載荷被截斷"
+  ],
+  [
+    "有效载荷长度",
+    "Payload length",
+    "有效載荷長度"
+  ],
+  [
+    "有效载荷长度为",
+    "Payload length is",
+    "有效載荷長度為"
+  ],
+  [
+    "未安装",
+    "Not installed",
+    "未安裝"
+  ],
+  [
+    "未捕获或无法确认",
+    "Not captured or unknown",
+    "未擷取或無法確認"
+  ],
+  [
+    "未捕获或无法确认，不作推断",
+    "Not captured or unknown",
+    "未擷取或無法確認"
+  ],
+  [
+    "未校验",
+    "Not checked",
+    "未校驗"
+  ],
+  [
+    "未知",
+    "Unknown",
+    "未知"
+  ],
+  [
+    "未知代码",
+    "Unknown code",
+    "未知代碼"
+  ],
+  [
+    "未知协议",
+    "Unknown protocol",
+    "未知協定"
+  ],
+  [
+    "未知协议过滤条件",
+    "Unknown protocol filter",
+    "未知協定過濾條件"
+  ],
+  [
+    "未知选项",
+    "Unknown option",
+    "未知選項"
+  ],
+  [
+    "未解密",
+    "Encrypted",
+    "未解密"
+  ],
+  [
+    "未解析的下一首部",
+    "Undecoded next header",
+    "未解析的下一首部"
+  ],
+  [
+    "未验证",
+    "Not verified",
+    "未驗證"
+  ],
+  [
+    "查找范围:",
+    "Look in:",
+    "搜尋範圍:"
+  ],
+  [
+    "查看报文",
+    "View packets",
+    "檢視封包"
+  ],
+  [
+    "查询",
+    "Query",
+    "查詢"
+  ],
+  [
+    "查询网卡",
+    "Finding interfaces",
+    "查詢網路介面"
+  ],
+  [
+    "标志",
+    "Flags",
+    "標志"
+  ],
+  [
+    "标记",
+    "Markers",
+    "標記"
+  ],
+  [
+    "标记被截断",
+    "Tag truncated",
+    "標記被截斷"
+  ],
+  [
+    "标识",
+    "Identification",
+    "標識"
+  ],
+  [
+    "标识符",
+    "Identifier",
+    "標識符"
+  ],
+  [
+    "校验状态",
+    "Checksum status",
+    "驗證狀態"
+  ],
+  [
+    "格式",
+    "Format",
+    "格式"
+  ],
+  [
+    "检验和",
+    "Checksum",
+    "檢查碼"
+  ],
+  [
+    "正在保存",
+    "Saving",
+    "正在儲存"
+  ],
+  [
+    "正在保存 %1%",
+    "Saving %1%",
+    "儲存中 %1%"
+  ],
+  [
+    "正在保存 0%",
+    "Saving 0%",
+    "儲存中 0%"
+  ],
+  [
+    "流数据",
+    "Stream data",
+    "串流資料"
+  ],
+  [
+    "流标签",
+    "Flow label",
+    "流量標籤"
+  ],
+  [
+    "流量",
+    "Traffic",
+    "流量"
+  ],
+  [
+    "流量类别",
+    "Traffic class",
+    "流量類別"
+  ],
+  [
+    "测试中",
+    "Testing",
+    "測試中"
+  ],
+  [
+    "深色主题",
+    "Dark theme",
+    "深色主題"
+  ],
+  [
+    "清除",
+    "Clear",
+    "清除"
+  ],
+  [
+    "源",
+    "Source",
+    "來源"
+  ],
+  [
+    "源地址",
+    "Source",
+    "來源位址"
+  ],
+  [
+    "源端口",
+    "Source port",
+    "源連接埠"
+  ],
+  [
+    "源路由失败",
+    "Source route failed",
+    "源路由失敗"
+  ],
+  [
+    "源链路地址",
+    "Source link address",
+    "源鏈路位址"
+  ],
+  [
+    "溢出",
+    "Overflow",
+    "溢出"
+  ],
+  [
+    "片偏移",
+    "Fragment offset",
+    "片偏移"
+  ],
+  [
+    "版本",
+    "Version",
+    "版本"
+  ],
+  [
+    "版本字段异常",
+    "Invalid version field",
+    "版本欄位異常"
+  ],
+  [
+    "状态",
+    "Status",
+    "狀態"
+  ],
+  [
+    "生存时间",
+    "Time to live",
+    "生存時間"
+  ],
+  [
+    "用户数据报协议",
+    "User Datagram Protocol",
+    "用戶資料報協定"
+  ],
+  [
+    "目录:",
+    "Directory:",
+    "目錄:"
+  ],
+  [
+    "目标",
+    "Target",
+    "目標"
+  ],
+  [
+    "目标地址",
+    "Target address",
+    "目標位址"
+  ],
+  [
+    "目标链路地址",
+    "Target link address",
+    "目標鏈路位址"
+  ],
+  [
+    "目的",
+    "Destination",
+    "目的"
+  ],
+  [
+    "目的不可达",
+    "Destination unreachable",
+    "目的不可達"
+  ],
+  [
+    "目的地址",
+    "Destination",
+    "目的位址"
+  ],
+  [
+    "目的地址不可达",
+    "Destination unreachable",
+    "目的位址不可達"
+  ],
+  [
+    "目的端口",
+    "Destination port",
+    "目的連接埠"
+  ],
+  [
+    "省略标记",
+    "Omitted markers",
+    "省略標記"
+  ],
+  [
+    "硬件地址长度",
+    "Hardware address length",
+    "硬體位址長度"
+  ],
+  [
+    "硬件类型",
+    "Hardware type",
+    "硬體類型"
+  ],
+  [
+    "确定",
+    "OK",
+    "確定"
+  ],
+  [
+    "确认",
+    "Acknowledgment",
+    "確認"
+  ],
+  [
+    "确认号",
+    "Acknowledgment number",
+    "確認號"
+  ],
+  [
+    "移除",
+    "Remove",
+    "移除"
+  ],
+  [
+    "窗口",
+    "Window",
+    "視窗"
+  ],
+  [
+    "端口",
+    "Port",
+    "連接埠"
+  ],
+  [
+    "端口不可达",
+    "Port unreachable",
+    "連接埠不可達"
+  ],
+  [
+    "类型",
+    "Type",
+    "類型"
+  ],
+  [
+    "类型无效",
+    "Invalid type",
+    "類型無效"
+  ],
+  [
+    "类型相关字段",
+    "Type-specific fields",
+    "類型相關欄位"
+  ],
+  [
+    "类型相关数据",
+    "Type-specific data",
+    "類型相關資料"
+  ],
+  [
+    "类型相关首部被截断",
+    "Type-specific header truncated",
+    "類型相關首部被截斷"
+  ],
+  [
+    "紧急指针",
+    "Urgent pointer",
+    "緊急指針"
+  ],
+  [
+    "结果已过期",
+    "Stale result",
+    "結果已過期"
+  ],
+  [
+    "统计",
+    "Stats",
+    "統計"
+  ],
+  [
+    "缓存",
+    "Cache",
+    "快取"
+  ],
+  [
+    "缓存为空",
+    "Empty cache",
+    "快取為空"
+  ],
+  [
+    "缓存占用",
+    "Cache memory",
+    "快取占用"
+  ],
+  [
+    "缓存范围",
+    "Cached range",
+    "快取范圍"
+  ],
+  [
+    "缺口",
+    "Gaps",
+    "缺口"
+  ],
+  [
+    "网卡",
+    "Interface",
+    "網路介面"
+  ],
+  [
+    "网络不可达",
+    "Network unreachable",
+    "網路不可達"
+  ],
+  [
+    "网际协议版本",
+    "Internet Protocol version",
+    "網際協定版本"
+  ],
+  [
+    "耗尽",
+    "Expired",
+    "耗盡"
+  ],
+  [
+    "补齐段",
+    "Gap-filling segments",
+    "補齊區段"
+  ],
+  [
+    "覆盖",
+    "Overwritten",
+    "覆蓋"
+  ],
+  [
+    "解析",
+    "Parsed",
+    "解析"
+  ],
+  [
+    "计算值",
+    "Calculated value",
+    "計算值"
+  ],
+  [
+    "计算机",
+    "Computer",
+    "電腦"
+  ],
+  [
+    "记录路由",
+    "Record route",
+    "記錄路由"
+  ],
+  [
+    "记录路由指针异常",
+    "Invalid record route pointer",
+    "記錄路由指針異常"
+  ],
+  [
+    "记录路由长度异常",
+    "Invalid record route length",
+    "記錄路由長度異常"
+  ],
+  [
+    "诊断",
+    "Diagnostics",
+    "診斷"
+  ],
+  [
+    "该",
+    "This",
+    "該"
+  ],
+  [
+    "该 PCAP 不是 Ethernet 链路，不能作为以太网帧解析",
+    "PCAP link type is not Ethernet",
+    "PCAP 鏈結類型不是 Ethernet"
+  ],
+  [
+    "详情占用",
+    "Details memory",
+    "詳情占用"
+  ],
+  [
+    "详细信息",
+    "Details",
+    "詳細資料"
+  ],
+  [
+    "语言",
+    "Language",
+    "語言"
+  ],
+  [
+    "请先用",
+    "Convert with",
+    "請先用"
+  ],
+  [
+    "请先转换",
+    "Convert first",
+    "請先轉換"
+  ],
+  [
+    "读取中",
+    "Reading",
+    "讀取中"
+  ],
+  [
+    "读取完成",
+    "Read complete",
+    "讀取完成"
+  ],
+  [
+    "读取已停止",
+    "Read stopped",
+    "讀取已停止"
+  ],
+  [
+    "起始缺口",
+    "Missing prefix",
+    "起始缺口"
+  ],
+  [
+    "起点未知",
+    "Unknown start",
+    "起點未知"
+  ],
+  [
+    "跟随",
+    "Follow",
+    "跟隨"
+  ],
+  [
+    "路由器寿命",
+    "Router lifetime",
+    "路由器壽命"
+  ],
+  [
+    "路由器请求",
+    "Router solicitation",
+    "路由器請求"
+  ],
+  [
+    "路由器通告",
+    "Router advertisement",
+    "路由器通告"
+  ],
+  [
+    "路由类型",
+    "Routing type",
+    "路由類型"
+  ],
+  [
+    "跳数限制",
+    "Hop limit",
+    "跳數限制"
+  ],
+  [
+    "跳过",
+    "Skipped",
+    "跳過"
+  ],
+  [
+    "载荷字节",
+    "Payload bytes",
+    "載荷位元組"
+  ],
+  [
+    "达到上限",
+    "Limit reached",
+    "達到上限"
+  ],
+  [
+    "运行库不完整",
+    "Incomplete runtime",
+    "運行庫不完整"
+  ],
+  [
+    "连接中",
+    "Connecting",
+    "連接中"
+  ],
+  [
+    "退出中",
+    "Closing",
+    "退出中"
+  ],
+  [
+    "选择",
+    "Choose",
+    "選擇"
+  ],
+  [
+    "选择目录",
+    "Choose directory",
+    "選擇目錄"
+  ],
+  [
+    "选项",
+    "Options",
+    "選項"
+  ],
+  [
+    "选项与填充",
+    "Options and padding",
+    "選項與填充"
+  ],
+  [
+    "选项数据",
+    "Option data",
+    "選項資料"
+  ],
+  [
+    "选项被截断",
+    "Option truncated",
+    "選項被截斷"
+  ],
+  [
+    "选项长度异常",
+    "Invalid option length",
+    "選項長度異常"
+  ],
+  [
+    "选项长度超过扩展首部",
+    "Option exceeds extension header",
+    "選項長度超過擴展首部"
+  ],
+  [
+    "选项首部被截断",
+    "Option header truncated",
+    "選項首部被截斷"
+  ],
+  [
+    "邻居发现报文",
+    "Neighbor Discovery message",
+    "鄰居發現封包"
+  ],
+  [
+    "邻居发现报文的跳数限制应为",
+    "Expected Neighbor Discovery hop limit",
+    "鄰居發現封包的跳數限制應為"
+  ],
+  [
+    "邻居发现选项",
+    "Neighbor Discovery options",
+    "鄰居發現選項"
+  ],
+  [
+    "邻居发现选项被截断",
+    "Neighbor Discovery option truncated",
+    "鄰居發現選項被截斷"
+  ],
+  [
+    "邻居发现选项长度异常或被截断",
+    "Invalid or truncated Neighbor Discovery option",
+    "鄰居發現選項長度異常或被截斷"
+  ],
+  [
+    "邻居发现链路地址选项长度异常",
+    "Invalid Neighbor Discovery link address option length",
+    "鄰居發現鏈路位址選項長度異常"
+  ],
+  [
+    "邻居请求",
+    "Neighbor solicitation",
+    "鄰居請求"
+  ],
+  [
+    "邻居通告",
+    "Neighbor advertisement",
+    "鄰居通告"
+  ],
+  [
+    "重传计时器",
+    "Retransmit timer",
+    "重傳計時器"
+  ],
+  [
+    "重叠数据",
+    "Overlapping data",
+    "重疊資料"
+  ],
+  [
+    "重命名",
+    "Rename",
+    "重新命名"
+  ],
+  [
+    "重复",
+    "Repeated",
+    "重復"
+  ],
+  [
+    "重复数据",
+    "Duplicate data",
+    "重復資料"
+  ],
+  [
+    "重复段",
+    "Duplicate segments",
+    "重複區段"
+  ],
+  [
+    "重定向",
+    "Redirect",
+    "重定向"
+  ],
+  [
+    "重定向目的地址",
+    "Redirect destination",
+    "重定向目的位址"
+  ],
+  [
+    "重组",
+    "Reassemble",
+    "重組"
+  ],
+  [
+    "重组字节",
+    "Reassembled bytes",
+    "重組位元組"
+  ],
+  [
+    "链路",
+    "Link",
+    "鏈路"
+  ],
+  [
+    "错误报文内的原始数据",
+    "Quoted original data",
+    "錯誤封包內的原始資料"
+  ],
+  [
+    "错误报文引用",
+    "Error quotation",
+    "錯誤封包引用"
+  ],
+  [
+    "错误报文引用的数据不足",
+    "Insufficient quoted data",
+    "錯誤封包引用的資料不足"
+  ],
+  [
+    "错误报文缺少原始",
+    "Missing quoted original",
+    "錯誤封包缺少原始"
+  ],
+  [
+    "长度",
+    "Length",
+    "長度"
+  ],
+  [
+    "长度异常或数据被截断",
+    "Invalid length or truncated data",
+    "長度異常或資料被截斷"
+  ],
+  [
+    "长度或时间戳无效",
+    "Invalid length or timestamp",
+    "長度或時間戳無效"
+  ],
+  [
+    "队列丢弃",
+    "Queue dropped",
+    "佇列丟棄"
+  ],
+  [
+    "队列占用",
+    "Queue memory",
+    "佇列占用"
+  ],
+  [
+    "隐藏详细信息",
+    "Hide details",
+    "隱藏詳細資料"
+  ],
+  [
+    "零长度载荷",
+    "Zero-length payload",
+    "零長度載荷"
+  ],
+  [
+    "需要分片但",
+    "Fragmentation required but",
+    "需要分片但"
+  ],
+  [
+    "非",
+    "Not",
+    "非"
+  ],
+  [
+    "非首片",
+    "Non-initial fragment",
+    "非首片"
+  ],
+  [
+    "顺序缺口",
+    "Sequence gap",
+    "順序缺口"
+  ],
+  [
+    "首选寿命",
+    "Preferred lifetime",
+    "首選壽命"
+  ],
+  [
+    "首部",
+    "Header",
+    "首部"
+  ],
+  [
+    "首部异常",
+    "Invalid header",
+    "首部異常"
+  ],
+  [
+    "首部必须紧随",
+    "Header must immediately follow",
+    "首部必須緊隨"
+  ],
+  [
+    "首部必须紧随 IPv6 基本首部",
+    "Header must immediately follow the IPv6 base header",
+    "標頭必須緊隨 IPv6 基本標頭"
+  ],
+  [
+    "首部检验和",
+    "Header checksum",
+    "標頭檢查碼"
+  ],
+  [
+    "首部被截断",
+    "Header truncated",
+    "首部被截斷"
+  ],
+  [
+    "首部长度",
+    "Header length",
+    "首部長度"
+  ],
+  [
+    "首部长度异常或被截断",
+    "Invalid or truncated header length",
+    "首部長度異常或被截斷"
+  ],
+  [
+    "首部长度或总长度异常",
+    "Invalid header or total length",
+    "首部長度或總長度異常"
+  ],
+  [
+    "驱动丢包",
+    "Driver dropped",
+    "驅動丟包"
+  ],
+  [
+    "驱动返回了异常数据包长度",
+    "Driver returned an invalid packet length",
+    "驅動返回了異常封包長度"
+  ],
+  [
+    "，移除",
+    ", remove",
+    "，移除"
+  ],
+  [
+    "捕获文件 (*.pcapng *.pcap *.cap)",
+    "Capture files (*.pcapng *.pcap *.cap)",
+    "擷取檔案 (*.pcapng *.pcap *.cap)"
+  ],
+  [
+    "文件被截断",
+    "Capture file is truncated",
+    "檔案遭截斷"
+  ],
+  [
+    "不支持的捕获文件格式",
+    "Unsupported capture file format",
+    "不支援的擷取檔案格式"
+  ],
+  [
+    "PCAPNG 字节序无效",
+    "Invalid PCAPNG byte order",
+    "PCAPNG 位元組順序無效"
+  ],
+  [
+    "PCAPNG 段长度无效",
+    "Invalid PCAPNG section length",
+    "PCAPNG 區段長度無效"
+  ],
+  [
+    "PCAPNG 块长度不一致",
+    "PCAPNG block lengths differ",
+    "PCAPNG 區塊長度不一致"
+  ],
+  [
+    "不支持的 PCAPNG 段版本",
+    "Unsupported PCAPNG section version",
+    "不支援的 PCAPNG 區段版本"
+  ],
+  [
+    "PCAPNG 块长度无效",
+    "Invalid PCAPNG block length",
+    "PCAPNG 區塊長度無效"
+  ],
+  [
+    "PCAPNG 块超过上限",
+    "PCAPNG block exceeds limit",
+    "PCAPNG 區塊超過上限"
+  ],
+  [
+    "接口数量达到上限",
+    "Capture interface limit reached",
+    "介面數量達到上限"
+  ],
+  [
+    "接口快照长度无效",
+    "Invalid interface snapshot length",
+    "介面快照長度無效"
+  ],
+  [
+    "元数据达到上限",
+    "Capture metadata limit reached",
+    "中繼資料達到上限"
+  ],
+  [
+    "时间分辨率无效",
+    "Invalid timestamp resolution",
+    "時間解析度無效"
+  ],
+  [
+    "时间偏移无效",
+    "Invalid timestamp offset",
+    "時間偏移無效"
+  ],
+  [
+    "FCS 长度无效",
+    "Invalid FCS length",
+    "FCS 長度無效"
+  ],
+  [
+    "接口引用无效",
+    "Invalid PCAPNG interface reference",
+    "介面參照無效"
+  ],
+  [
+    "捕获记录长度无效",
+    "Invalid capture record length",
+    "擷取記錄長度無效"
+  ],
+  [
+    "简单报文块长度无效",
+    "Invalid simple packet length",
+    "簡單封包區塊長度無效"
+  ],
+  [
+    "捕获报文无效",
+    "Invalid capture packet",
+    "擷取封包無效"
+  ],
+  [
+    "接口链路类型不一致",
+    "Capture interface link types differ",
+    "介面鏈路類型不一致"
+  ],
+  [
+    "PCAP 要求单一 Ethernet 接口",
+    "PCAP requires one Ethernet interface",
+    "PCAP 要求單一 Ethernet 介面"
+  ],
+  [
+    "PCAP 时间戳超出范围",
+    "PCAP timestamp is out of range",
+    "PCAP 時間戳記超出範圍"
+  ],
+  [
+    "PCAPNG 时间戳超出范围",
+    "PCAPNG timestamp is out of range",
+    "PCAPNG 時間戳記超出範圍"
+  ],
+  [
+    "缺失时间戳无法无损保存",
+    "Missing timestamp cannot be represented losslessly",
+    "缺失時間戳記無法無損儲存"
+  ],
+  [
+    "链路类型无效",
+    "Invalid link type",
+    "鏈路類型無效"
+  ],
+  [
+    "捕获接口无效",
+    "Invalid capture interface",
+    "擷取介面無效"
+  ],
+  [
+    "时间戳超出范围",
+    "Capture timestamp is out of range",
+    "時間戳記超出範圍"
+  ],
+  [
+    "时间戳偏移超出范围",
+    "Capture timestamp offset is out of range",
+    "時間戳記偏移超出範圍"
+  ],
+  [
+    "捕获选项过长",
+    "Capture option is too long",
+    "擷取選項過長"
+  ],
+  [
+    "选项结束标记无效",
+    "Invalid capture option terminator",
+    "選項結束標記無效"
+  ],
+  [
+    "数据被截断",
+    "Truncated data",
+    "資料遭截斷"
+  ],
+  [
+    "整数宽度无效",
+    "Invalid integer width",
+    "整數寬度無效"
+  ],
+  [
+    "应用层分析",
+    "Application analysis",
+    "應用層分析"
+  ],
+  [
+    "显示表达式",
+    "Display expression",
+    "顯示運算式"
+  ],
+  [
+    "TLS 密钥日志",
+    "TLS key log",
+    "TLS 金鑰記錄"
+  ],
+  [
+    "重新载入",
+    "Reload",
+    "重新載入"
+  ],
+  [
+    "录制到磁盘",
+    "Record to disk",
+    "錄製至磁碟"
+  ],
+  [
+    "录制设置",
+    "Recording settings",
+    "錄製設定"
+  ],
+  [
+    "目录",
+    "Directory",
+    "目錄"
+  ],
+  [
+    "浏览",
+    "Browse",
+    "瀏覽"
+  ],
+  [
+    "单文件 MiB",
+    "File MiB",
+    "單檔案 MiB"
+  ],
+  [
+    "秒",
+    "Seconds",
+    "秒"
+  ],
+  [
+    "磁盘 MiB",
+    "Disk MiB",
+    "磁碟 MiB"
+  ],
+  [
+    "磁盘预算需容纳两个文件",
+    "Disk budget must fit two files",
+    "磁碟預算須容納兩個檔案"
+  ],
+  [
+    "录制无法启动",
+    "Recording could not start",
+    "無法開始錄製"
+  ],
+  [
+    "录制失败",
+    "Recording failed",
+    "錄製失敗"
+  ],
+  [
+    "录制中",
+    "Recording",
+    "錄製中"
+  ],
+  [
+    "已录制",
+    "Recorded",
+    "已錄製"
+  ],
+  [
+    "已写",
+    "Written",
+    "已寫入"
+  ],
+  [
+    "排队",
+    "Queued",
+    "佇列中"
+  ],
+  [
+    "未写",
+    "Unwritten",
+    "未寫入"
+  ],
+  [
+    "待分析",
+    "Pending analysis",
+    "待分析"
+  ],
+  [
+    "分析未完成",
+    "Incomplete analysis",
+    "分析未完成"
+  ],
+  [
+    "全部来源",
+    "All sources",
+    "全部來源"
+  ],
+  [
+    "解密",
+    "Decrypted",
+    "解密"
+  ],
+  [
+    "未完整",
+    "Incomplete",
+    "不完整"
+  ],
+  [
+    "消息",
+    "Messages",
+    "訊息"
+  ],
+  [
+    "事务 ID",
+    "Transaction ID",
+    "交易 ID"
+  ],
+  [
+    "应答码",
+    "Response code",
+    "回應碼"
+  ],
+  [
+    "邮箱",
+    "Mailbox",
+    "信箱"
+  ],
+  [
+    "服务器名称",
+    "Server name",
+    "伺服器名稱"
+  ],
+  [
+    "密码套件",
+    "Cipher suite",
+    "加密套件"
+  ],
+  [
+    "握手类型",
+    "Handshake type",
+    "交握類型"
+  ],
+  [
+    "帧类型",
+    "Frame type",
+    "影格類型"
+  ],
+  [
+    "流",
+    "Stream",
+    "串流"
+  ],
+  [
+    "错误码",
+    "Error code",
+    "錯誤碼"
+  ],
+  [
+    "TLS 密钥日志无法读取",
+    "TLS key log cannot be read",
+    "無法讀取 TLS 金鑰記錄"
+  ],
+  [
+    "表达式过长",
+    "Expression length limit reached",
+    "運算式過長"
+  ],
+  [
+    "表达式节点达到上限",
+    "Expression node limit reached",
+    "運算式節點達到上限"
+  ],
+  [
+    "表达式嵌套达到上限",
+    "Expression nesting limit reached",
+    "運算式巢狀層數達到上限"
+  ],
+  [
+    "未知字段",
+    "Unknown field",
+    "未知欄位"
+  ],
+  [
+    "字符串未闭合",
+    "Unterminated string",
+    "字串未閉合"
+  ],
+  [
+    "字符串转义无效",
+    "Invalid string escape",
+    "字串跳脫無效"
+  ],
+  [
+    "布尔值无效",
+    "Boolean value expected",
+    "需要布林值"
+  ],
+  [
+    "需要无符号整数",
+    "Unsigned number expected",
+    "需要無號整數"
+  ],
+  [
+    "CIDR 需要 IP 地址",
+    "CIDR requires an IP address",
+    "CIDR 需要 IP 位址"
+  ],
+  [
+    "CIDR 前缀无效",
+    "Invalid CIDR prefix",
+    "CIDR 前綴無效"
+  ],
+  [
+    "地址族不匹配",
+    "Address family differs",
+    "位址類型不符"
+  ],
+  [
+    "语法标记无效",
+    "Unexpected token",
+    "非預期語法標記"
+  ],
+  [
+    "缺少右括号",
+    "Closing parenthesis expected",
+    "缺少右括號"
+  ],
+  [
+    "contains 需要文本字段",
+    "contains requires a text field",
+    "contains 需要文字欄位"
+  ],
+  [
+    "缺少值集合",
+    "Value set expected",
+    "需要值集合"
+  ],
+  [
+    "缺少值",
+    "Value expected",
+    "需要值"
+  ],
+  [
+    "值集合达到上限",
+    "Value set limit reached",
+    "值集合達到上限"
+  ],
+  [
+    "缺少右花括号",
+    "Closing brace expected",
+    "缺少右大括號"
+  ],
+  [
+    "布尔比较无效",
+    "Invalid boolean comparison",
+    "布林比較無效"
+  ],
+  [
+    "地址比较无效",
+    "Invalid address comparison",
+    "位址比較無效"
+  ],
+  [
+    "表达式无效",
+    "Invalid expression",
+    "運算式無效"
+  ],
+  [
+    "录制队列达到上限",
+    "Recording queue limit reached",
+    "錄製佇列達到上限"
+  ],
+  [
+    "录制清单写入失败",
+    "Recording manifest write failed",
+    "錄製清單寫入失敗"
+  ],
+  [
+    "录制写入失败",
+    "Recording write failed",
+    "錄製寫入失敗"
+  ],
+  [
+    "录制收尾失败",
+    "Recording finalization failed",
+    "錄製收尾失敗"
+  ],
+  [
+    "录制达到磁盘上限",
+    "Recording disk limit reached",
+    "錄製達到磁碟上限"
+  ],
+  [
+    "录制文件删除失败",
+    "Recording file removal failed",
+    "錄製檔案刪除失敗"
+  ],
+  [
+    "报文超过录制文件上限",
+    "Recording packet exceeds file limit",
+    "封包超過錄製檔案上限"
+  ],
+  [
+    "录制目录创建失败",
+    "Recording directory creation failed",
+    "錄製目錄建立失敗"
+  ],
+  [
+    "录制文件打开失败",
+    "Recording file open failed",
+    "錄製檔案開啟失敗"
+  ],
+  [
+    "报文已覆盖或被筛选",
+    "Packet is no longer visible",
+    "封包已被覆蓋或篩選"
+  ],
+  [
+    "分析来源已变化，请重新打开应用分析",
+    "Analysis source has changed; reopen application analysis",
+    "分析來源已變更，請重新開啟應用分析"
+  ],
+  [
+    "完成",
+    "Complete",
+    "完成"
+  ],
+  [
+    "缺少密钥",
+    "Missing keys",
+    "缺少金鑰"
+  ],
+  [
+    "认证失败",
+    "Authentication failed",
+    "驗證失敗"
+  ],
+  [
+    "HTTP 消息体定界冲突",
+    "Conflicting HTTP body framing",
+    "HTTP 訊息本文定界衝突"
+  ],
+  [
+    "HTTP 内容长度冲突",
+    "Conflicting HTTP content lengths",
+    "HTTP 內容長度衝突"
+  ],
+  [
+    "TLS 秘密值冲突",
+    "Conflicting TLS secrets",
+    "TLS 秘密值衝突"
+  ],
+  [
+    "DNS 压缩指针循环",
+    "DNS compression loop",
+    "DNS 壓縮指標循環"
+  ],
+  [
+    "缺少 DNS 数据",
+    "DNS data is missing",
+    "缺少 DNS 資料"
+  ],
+  [
+    "DNS 尾部数据",
+    "DNS trailing data",
+    "DNS 尾部資料"
+  ],
+  [
+    "HTTP/2 前言重复",
+    "Duplicate HTTP/2 preface",
+    "HTTP/2 前言重複"
+  ],
+  [
+    "TLS 扩展重复",
+    "Duplicate TLS extension",
+    "TLS 擴充重複"
+  ],
+  [
+    "HPACK 初始化失败",
+    "HPACK initialization failed",
+    "HPACK 初始化失敗"
+  ],
+  [
+    "HPACK 尾部数据",
+    "HPACK trailing data",
+    "HPACK 尾部資料"
+  ],
+  [
+    "HTTP 消息体等待连接关闭",
+    "HTTP body awaits connection close",
+    "HTTP 訊息本文等待連線關閉"
+  ],
+  [
+    "缺少 HTTP/2 CONTINUATION",
+    "HTTP/2 CONTINUATION expected",
+    "缺少 HTTP/2 CONTINUATION"
+  ],
+  [
+    "缺少 HTTP/2 SETTINGS",
+    "HTTP/2 SETTINGS expected",
+    "缺少 HTTP/2 SETTINGS"
+  ],
+  [
+    "HTTP/2 帧超过协商长度",
+    "HTTP/2 frame exceeds negotiated size",
+    "HTTP/2 框架超過協商長度"
+  ],
+  [
+    "HTTP/2 流 ID 为零",
+    "HTTP/2 stream ID is zero",
+    "HTTP/2 串流 ID 為零"
+  ],
+  [
+    "HTTP/2 伪首部混用",
+    "Mixed HTTP/2 pseudo-headers",
+    "HTTP/2 虛擬標頭混用"
+  ],
+  [
+    "会话上限必须大于零",
+    "Session limits must be positive",
+    "工作階段上限必須大於零"
+  ],
+  [
+    "TCP 连接上限为 1-1024",
+    "TCP conversation limit must be 1-1024",
+    "TCP 連線上限為 1-1024"
+  ],
+  [
+    "TLS 密码初始化失败",
+    "TLS cipher initialization failed",
+    "TLS 密碼初始化失敗"
+  ],
+  [
+    "TLS 密钥派生失败",
+    "TLS key derivation failed",
+    "TLS 金鑰衍生失敗"
+  ],
+  [
+    "TLS 秘密值哈希长度不符",
+    "TLS secret hash length differs",
+    "TLS 秘密值雜湊長度不符"
+  ],
+  [
+    "HTTP/2 CONTINUATION 顺序错误",
+    "Unexpected HTTP/2 CONTINUATION",
+    "HTTP/2 CONTINUATION 順序錯誤"
+  ],
+  [
+    "HTTP/2 伪首部未知",
+    "Unknown HTTP/2 pseudo-header",
+    "HTTP/2 虛擬標頭未知"
+  ],
+  [
+    "HTTP 传输定界不支持",
+    "Unsupported HTTP transfer framing",
+    "HTTP 傳輸定界不支援"
+  ],
+  [
+    "TLS 压缩不支持",
+    "Unsupported TLS compression",
+    "TLS 壓縮不支援"
+  ],
+  [
+    "应用字段达到上限",
+    "Application field limit reached",
+    "應用欄位達到上限"
+  ],
+  [
+    "应用结果达到上限",
+    "Application result limit reached",
+    "應用結果達到上限"
+  ],
+  [
+    "DNS 压缩达到上限",
+    "DNS compression limit reached",
+    "DNS 壓縮達到上限"
+  ],
+  [
+    "DNS 名称超过上限",
+    "DNS name exceeds limit",
+    "DNS 名稱超過上限"
+  ],
+  [
+    "HPACK 表达到上限",
+    "HPACK table limit reached",
+    "HPACK 表達到上限"
+  ],
+  [
+    "HTTP 分块行超过上限",
+    "HTTP chunk line exceeds limit",
+    "HTTP 分塊行超過上限"
+  ],
+  [
+    "HTTP 首部达到上限",
+    "HTTP header limit reached",
+    "HTTP 標頭達到上限"
+  ],
+  [
+    "HTTP 消息达到上限",
+    "HTTP message limit reached",
+    "HTTP 訊息達到上限"
+  ],
+  [
+    "HTTP 尾部达到上限",
+    "HTTP trailer limit reached",
+    "HTTP 尾部達到上限"
+  ],
+  [
+    "HTTP/2 帧达到上限",
+    "HTTP/2 frame limit reached",
+    "HTTP/2 框架達到上限"
+  ],
+  [
+    "HTTP/2 首部达到上限",
+    "HTTP/2 header limit reached",
+    "HTTP/2 標頭達到上限"
+  ],
+  [
+    "HTTP/2 消息达到上限",
+    "HTTP/2 message limit reached",
+    "HTTP/2 訊息達到上限"
+  ],
+  [
+    "HTTP/2 流达到上限",
+    "HTTP/2 stream limit reached",
+    "HTTP/2 串流達到上限"
+  ],
+  [
+    "HPACK 数据块不完整",
+    "Incomplete HPACK block",
+    "HPACK 資料區塊不完整"
+  ],
+  [
+    "HTTP 消息体不完整",
+    "Incomplete HTTP body",
+    "HTTP 訊息本文不完整"
+  ],
+  [
+    "HTTP 分块不完整",
+    "Incomplete HTTP chunk",
+    "HTTP 分塊不完整"
+  ],
+  [
+    "HTTP 首部不完整",
+    "Incomplete HTTP headers",
+    "HTTP 標頭不完整"
+  ],
+  [
+    "HTTP 尾部不完整",
+    "Incomplete HTTP trailers",
+    "HTTP 尾部不完整"
+  ],
+  [
+    "DNS TXT 长度无效",
+    "Invalid DNS TXT length",
+    "DNS TXT 長度無效"
+  ],
+  [
+    "DNS 地址长度无效",
+    "Invalid DNS address length",
+    "DNS 位址長度無效"
+  ],
+  [
+    "DNS 压缩指针无效",
+    "Invalid DNS compression pointer",
+    "DNS 壓縮指標無效"
+  ],
+  [
+    "DNS 标签无效",
+    "Invalid DNS label",
+    "DNS 標籤無效"
+  ],
+  [
+    "DNS 选项长度无效",
+    "Invalid DNS option length",
+    "DNS 選項長度無效"
+  ],
+  [
+    "DNS 记录长度无效",
+    "Invalid DNS record length",
+    "DNS 記錄長度無效"
+  ],
+  [
+    "HPACK 数据块无效",
+    "Invalid HPACK block",
+    "HPACK 資料區塊無效"
+  ],
+  [
+    "HPACK 表大小无效",
+    "Invalid HPACK table size",
+    "HPACK 表大小無效"
+  ],
+  [
+    "HTTP 分块定界无效",
+    "Invalid HTTP chunk delimiter",
+    "HTTP 分塊定界無效"
+  ],
+  [
+    "HTTP 首部无效",
+    "Invalid HTTP header",
+    "HTTP 標頭無效"
+  ],
+  [
+    "HTTP 首部值无效",
+    "Invalid HTTP header value",
+    "HTTP 標頭值無效"
+  ],
+  [
+    "HTTP 长度无效",
+    "Invalid HTTP length",
+    "HTTP 長度無效"
+  ],
+  [
+    "HTTP 请求行无效",
+    "Invalid HTTP request line",
+    "HTTP 請求行無效"
+  ],
+  [
+    "HTTP 响应行无效",
+    "Invalid HTTP response line",
+    "HTTP 回應行無效"
+  ],
+  [
+    "HTTP 状态码无效",
+    "Invalid HTTP status",
+    "HTTP 狀態碼無效"
+  ],
+  [
+    "HTTP 尾部无效",
+    "Invalid HTTP trailer",
+    "HTTP 尾部無效"
+  ],
+  [
+    "HTTP/2 ENABLE_PUSH无效",
+    "Invalid HTTP/2 ENABLE_PUSH",
+    "HTTP/2 ENABLE_PUSH無效"
+  ],
+  [
+    "HTTP/2 GOAWAY无效",
+    "Invalid HTTP/2 GOAWAY",
+    "HTTP/2 GOAWAY無效"
+  ],
+  [
+    "HTTP/2 PING无效",
+    "Invalid HTTP/2 PING",
+    "HTTP/2 PING無效"
+  ],
+  [
+    "HTTP/2 PRIORITY无效",
+    "Invalid HTTP/2 PRIORITY",
+    "HTTP/2 PRIORITY無效"
+  ],
+  [
+    "HTTP/2 RST_STREAM无效",
+    "Invalid HTTP/2 RST_STREAM",
+    "HTTP/2 RST_STREAM無效"
+  ],
+  [
+    "HTTP/2 SETTINGS无效",
+    "Invalid HTTP/2 SETTINGS",
+    "HTTP/2 SETTINGS無效"
+  ],
+  [
+    "HTTP/2 WINDOW_UPDATE无效",
+    "Invalid HTTP/2 WINDOW_UPDATE",
+    "HTTP/2 WINDOW_UPDATE無效"
+  ],
+  [
+    "HTTP/2 连接首部无效",
+    "Invalid HTTP/2 connection header",
+    "HTTP/2 連線標頭無效"
+  ],
+  [
+    "HTTP/2 首部无效",
+    "Invalid HTTP/2 header",
+    "HTTP/2 標頭無效"
+  ],
+  [
+    "HTTP/2 最大帧长无效",
+    "Invalid HTTP/2 maximum frame size",
+    "HTTP/2 最大框架長度無效"
+  ],
+  [
+    "HTTP/2 填充无效",
+    "Invalid HTTP/2 padding",
+    "HTTP/2 填補無效"
+  ],
+  [
+    "HTTP/2 优先级无效",
+    "Invalid HTTP/2 priority",
+    "HTTP/2 優先權無效"
+  ],
+  [
+    "HTTP/2 推送流无效",
+    "Invalid HTTP/2 promised stream",
+    "HTTP/2 推送串流無效"
+  ],
+  [
+    "HTTP/2 伪首部顺序无效",
+    "Invalid HTTP/2 pseudo-header order",
+    "HTTP/2 虛擬標頭順序無效"
+  ],
+  [
+    "HTTP/2 状态码无效",
+    "Invalid HTTP/2 status",
+    "HTTP/2 狀態碼無效"
+  ],
+  [
+    "HTTP/2 窗口大小无效",
+    "Invalid HTTP/2 window size",
+    "HTTP/2 視窗大小無效"
+  ],
+  [
+    "TLS ALPN 列表无效",
+    "Invalid TLS ALPN list",
+    "TLS ALPN 清單無效"
+  ],
+  [
+    "TLS ALPN 协议无效",
+    "Invalid TLS ALPN protocol",
+    "TLS ALPN 協定無效"
+  ],
+  [
+    "TLS ChangeCipherSpec无效",
+    "Invalid TLS ChangeCipherSpec",
+    "TLS ChangeCipherSpec無效"
+  ],
+  [
+    "TLS KeyUpdate无效",
+    "Invalid TLS KeyUpdate",
+    "TLS KeyUpdate無效"
+  ],
+  [
+    "TLS 密码套件列表无效",
+    "Invalid TLS cipher list",
+    "TLS 密碼套件清單無效"
+  ],
+  [
+    "TLS 压缩列表无效",
+    "Invalid TLS compression list",
+    "TLS 壓縮清單無效"
+  ],
+  [
+    "TLS 扩展长度无效",
+    "Invalid TLS extensions length",
+    "TLS 擴充長度無效"
+  ],
+  [
+    "TLS Hello 长度无效",
+    "Invalid TLS hello length",
+    "TLS Hello 長度無效"
+  ],
+  [
+    "TLS 内层内容类型无效",
+    "Invalid TLS inner content type",
+    "TLS 內層內容類型無效"
+  ],
+  [
+    "TLS 内层明文无效",
+    "Invalid TLS inner plaintext",
+    "TLS 內層明文無效"
+  ],
+  [
+    "TLS 密钥派生长度无效",
+    "Invalid TLS key derivation length",
+    "TLS 金鑰衍生長度無效"
+  ],
+  [
+    "TLS 密钥日志行无效",
+    "Invalid TLS key log line",
+    "TLS 金鑰記錄行無效"
+  ],
+  [
+    "TLS 密钥日志值无效",
+    "Invalid TLS key log value",
+    "TLS 金鑰記錄值無效"
+  ],
+  [
+    "TLS 记录首部无效",
+    "Invalid TLS record header",
+    "TLS 記錄標頭無效"
+  ],
+  [
+    "TLS 记录长度无效",
+    "Invalid TLS record length",
+    "TLS 記錄長度無效"
+  ],
+  [
+    "TLS 秘密值长度无效",
+    "Invalid TLS secret length",
+    "TLS 秘密值長度無效"
+  ],
+  [
+    "TLS 协商版本无效",
+    "Invalid TLS selected version",
+    "TLS 協商版本無效"
+  ],
+  [
+    "TLS 服务器名称无效",
+    "Invalid TLS server name",
+    "TLS 伺服器名稱無效"
+  ],
+  [
+    "TLS 服务器名称列表无效",
+    "Invalid TLS server name list",
+    "TLS 伺服器名稱清單無效"
+  ],
+  [
+    "TLS 会话 ID无效",
+    "Invalid TLS session ID",
+    "TLS 工作階段 ID無效"
+  ],
+  [
+    "TLS 握手达到上限",
+    "TLS handshake limit reached",
+    "TLS 交握達到上限"
+  ],
+  [
+    "TLS 密钥日志超过上限",
+    "TLS key log exceeds limit",
+    "TLS 金鑰記錄超過上限"
+  ],
+  [
+    "TLS 密钥日志行超过上限",
+    "TLS key log line exceeds limit",
+    "TLS 金鑰記錄行超過上限"
+  ],
+  [
+    "TLS 消息达到上限",
+    "TLS message limit reached",
+    "TLS 訊息達到上限"
+  ],
+  [
+    "TLS 明文达到上限",
+    "TLS plaintext limit reached",
+    "TLS 明文達到上限"
+  ],
+  [
+    "TLS 记录达到上限",
+    "TLS record limit reached",
+    "TLS 記錄達到上限"
+  ],
+  [
+    "TLS 秘密值达到上限",
+    "TLS secret limit reached",
+    "TLS 秘密值達到上限"
+  ],
+  [
+    "TLS 序号达到上限",
+    "TLS sequence limit reached",
+    "TLS 序號達到上限"
+  ],
+  [
+    "缺少 TLS 密钥",
+    "TLS keys are missing",
+    "缺少 TLS 金鑰"
+  ],
+  [
+    "TLS 版本不支持",
+    "Unsupported TLS version",
+    "TLS 版本不支援"
+  ],
+  [
+    "TLS 密码套件不支持",
+    "Unsupported TLS cipher suite",
+    "TLS 密碼套件不支援"
+  ],
+  [
+    "TLS 重新协商不支持",
+    "TLS renegotiation is unsupported",
+    "TLS 重新協商不支援"
+  ],
+  [
+    "缺少 TLS 连接起点",
+    "TLS connection prefix is missing",
+    "缺少 TLS 連線起點"
+  ],
+  [
+    "TLS 流不完整",
+    "TLS stream is incomplete",
+    "TLS 串流不完整"
+  ],
+  [
+    "TLS 认证失败",
+    "TLS authentication failed",
+    "TLS 驗證失敗"
+  ],
+  [
+    "TLS 早期数据不支持",
+    "TLS early data is unsupported",
+    "TLS 早期資料不支援"
+  ],
+  [
+    "方法",
+    "Method",
+    "方法"
+  ],
+  [
+    "关联请求",
+    "Request",
+    "關聯請求"
+  ],
+  [
+    "应用输入达到上限",
+    "Application input limit reached",
+    "應用輸入達到上限"
+  ],
+  [
+    "应用来源达到上限",
+    "Application source limit reached",
+    "應用來源達到上限"
+  ],
+  [
+    "应用消息范围无效",
+    "Invalid application message range",
+    "應用訊息範圍無效"
+  ],
+  [
+    "应用字段范围无效",
+    "Invalid application field range",
+    "應用欄位範圍無效"
+  ],
+  [
+    "DNS 消息长度无效",
+    "Invalid DNS message length",
+    "DNS 訊息長度無效"
+  ],
+  [
+    "分析完成",
+    "Analysis complete",
+    "分析完成"
+  ],
+  [
+    "资源受限",
+    "Resource limited",
+    "資源受限"
+  ],
+  [
+    "回环",
+    "Loopback",
+    "回環"
+  ],
+  [
+    "地址族",
+    "Address family",
+    "位址族"
+  ],
+  [
+    "回环首部被截断",
+    "Truncated loopback header",
+    "回環標頭被截斷"
+  ],
+  [
+    "分析",
+    "Analysis",
+    "分析"
+  ],
+  [
+    "捕获设置",
+    "Capture settings",
+    "擷取設定"
+  ],
+  [
+    "外观与语言",
+    "Appearance and language",
+    "外觀與語言"
+  ],
+  [
+    "已暂停跟随",
+    "Following paused",
+    "已暫停跟隨"
+  ],
+  [
+    "调整筛选",
+    "Adjust filters",
+    "調整篩選"
+  ],
+  [
+    "选择数据包以查看字段和字节",
+    "Select a packet to inspect fields and bytes",
+    "選擇封包以檢視欄位和位元組"
+  ],
+  [
+    "选择数据包后可进行应用分析",
+    "Select a packet to enable application analysis",
+    "選擇封包後可進行應用分析"
+  ],
+  [
+    "开始一次网络观察",
+    "Start observing your network",
+    "開始一次網路觀察"
+  ],
+  [
+    "选择网卡开始捕获，或打开 PCAP / PCAPNG 文件",
+    "Select an interface to capture, or open a PCAP / PCAPNG file",
+    "選擇網卡開始擷取，或開啟 PCAP / PCAPNG 檔案"
+  ],
+  [
+    "选择网卡开始捕获",
+    "Select an interface to capture",
+    "選擇網卡開始擷取"
+  ],
+  [
+    "或打开",
+    "or open",
+    "或開啟"
+  ],
+  [
+    "没有匹配的数据包",
+    "No matching packets",
+    "沒有符合條件的封包"
+  ],
+  [
+    "调整筛选或移除上方条件以查看数据包",
+    "Adjust filters or remove a condition above to see packets",
+    "調整篩選或移除上方條件以檢視封包"
+  ],
+  [
+    "正在准备数据源",
+    "Preparing data source",
+    "正在準備資料來源"
+  ],
+  [
+    "连接完成后将在此显示数据包",
+    "Packets will appear here when connected",
+    "連線完成後將在此顯示封包"
+  ],
+  [
+    "正在停止",
+    "Stopping",
+    "正在停止"
+  ],
+  [
+    "正在处理已接收的数据包",
+    "Finishing received packets",
+    "正在處理已接收的封包"
+  ],
+  [
+    "正在等待数据包",
+    "Waiting for packets",
+    "正在等待封包"
+  ],
+  [
+    "新数据包将在此实时显示",
+    "New packets will appear here in real time",
+    "新封包將在此即時顯示"
+  ],
+  [
+    "没有可用网卡",
+    "No available interfaces",
+    "沒有可用網卡"
+  ],
+  [
+    "刷新接口，或打开捕获文件继续分析",
+    "Refresh interfaces, or open a capture file to continue",
+    "重新整理介面，或開啟擷取檔案繼續分析"
+  ],
+  [
+    "或打开捕获文件继续分析",
+    "or open a capture file to continue",
+    "或開啟擷取檔案繼續分析"
+  ],
+  [
+    "滚动或选择历史数据包会暂停跟随，勾选后恢复",
+    "Scrolling or selecting older packets pauses following. Check to resume.",
+    "捲動或選擇歷史封包會暫停跟隨，勾選後恢復"
+  ],
+  [
+    "滚动或选择历史数据包会暂停跟随",
+    "Scrolling or selecting older packets pauses following",
+    "捲動或選擇歷史封包會暫停跟隨"
+  ],
+  [
+    "勾选后恢复",
+    "Check to resume",
+    "勾選後恢復"
+  ],
+  [
+    "最小化",
+    "Minimize",
+    "最小化"
+  ],
+  [
+    "最大化",
+    "Maximize",
+    "最大化"
+  ],
+  [
+    "还原",
+    "Restore",
+    "還原"
+  ],
+  [
+    "分析当前来源",
+    "Analyze current source",
+    "分析目前來源"
+  ],
+  [
+    "恢复默认布局",
+    "Restore default layout",
+    "恢復預設版面配置"
+  ],
+  [
+    "撤回筛选",
+    "Undo filter",
+    "復原篩選"
+  ],
+  [
+    "最近筛选",
+    "Recent filters",
+    "最近篩選"
+  ],
+  [
+    "字段说明",
+    "Field help",
+    "欄位說明"
+  ],
+  [
+    "表达式帮助",
+    "Expression help",
+    "運算式說明"
+  ],
+  [
+    "筛选来源已失效",
+    "Filter source is no longer available",
+    "篩選來源已失效"
+  ],
+  [
+    "生成的筛选表达式无效",
+    "Generated display expression is invalid",
+    "產生的篩選運算式無效"
+  ],
+  [
+    "暂无最近筛选",
+    "No recent filters",
+    "暫無最近篩選"
+  ],
+  [
+    "操作目标已失效，请重新选择报文",
+    "Target is no longer available; select the packet again",
+    "操作目標已失效，請重新選擇封包"
+  ],
+  [
+    "复制当前单元格",
+    "Copy cell",
+    "複製目前儲存格"
+  ],
+  [
+    "复制整行",
+    "Copy row",
+    "複製整列"
+  ],
+  [
+    "作为唯一筛选",
+    "Use as only filter",
+    "作為唯一篩選"
+  ],
+  [
+    "加入当前筛选",
+    "Add to current filter",
+    "加入目前篩選"
+  ],
+  [
+    "按源地址筛选",
+    "Filter by source address",
+    "依來源位址篩選"
+  ],
+  [
+    "按目的地址筛选",
+    "Filter by destination address",
+    "依目的位址篩選"
+  ],
+  [
+    "按协议筛选",
+    "Filter by protocol",
+    "依通訊協定篩選"
+  ],
+  [
+    "按 TCP 会话筛选",
+    "Filter by TCP conversation",
+    "依 TCP 交談篩選"
+  ],
+  [
+    "查看当前 TCP 会话",
+    "View this TCP conversation",
+    "檢視目前 TCP 交談"
+  ],
+  [
+    "应用分析",
+    "Application analysis",
+    "應用分析"
+  ],
+  [
+    "复制值",
+    "Copy value",
+    "複製值"
+  ],
+  [
+    "复制字段和值",
+    "Copy field and value",
+    "複製欄位和值"
+  ],
+  [
+    "复制对应字节",
+    "Copy field bytes",
+    "複製對應位元組"
+  ],
+  [
+    "选择字段以查看说明",
+    "Select a field to see its explanation",
+    "選擇欄位以檢視說明"
+  ],
+  [
+    "显示表达式帮助",
+    "Display expression help",
+    "顯示運算式說明"
+  ],
+  [
+    "显示表达式只改变当前列表；BPF 决定捕获哪些报文。应用分析未完成时，相关字段可能未知。",
+    "Display expressions change the visible list; BPF controls which packets are captured. Application fields may remain unknown until analysis is ready.",
+    "顯示運算式只改變目前清單；BPF 決定擷取哪些封包。應用分析未完成時，相關欄位可能未知。"
+  ],
+  [
+    "分析来源已变化，请切回来源或重新分析",
+    "Analysis source differs; return to its source or analyze again",
+    "分析來源已變更，請切回來源或重新分析"
+  ],
+  [
+    "来源已重置，请重新分析",
+    "Source was reset; analyze again",
+    "來源已重設，請重新分析"
+  ],
+  [
+    "来源不同，请切回对应的实时或文件视图后定位",
+    "Different source; return to its live or file view to locate packets",
+    "來源不同，請切回對應的即時或檔案檢視後定位"
+  ],
+  [
+    "此字段暂无说明，仍可复制和查看对应字节",
+    "No explanation is available for this field; copying and byte inspection remain available",
+    "此欄位暫無說明，仍可複製和檢視對應位元組"
+  ],
+  [
+    "当前值: %1",
+    "Current value: %1",
+    "目前值: %1"
+  ],
+  [
+    "下一步",
+    "Next step",
+    "下一步"
+  ],
+  [
+    "查看字节",
+    "Inspect bytes",
+    "檢視位元組"
+  ],
+  [
+    "载荷长度",
+    "Payload length",
+    "負載長度"
+  ],
+  [
+    "MAC 地址标识链路层接口。源地址和目的地址分别表示当前链路上的发送方与接收方。",
+    "A MAC address identifies a link-layer interface. Source and destination show the sender and receiver on this link.",
+    "MAC 位址標識鏈路層介面。來源與目的位址分別表示目前鏈路上的傳送端與接收端。"
+  ],
+  [
+    "EtherType 表示封装的协议。VLAN 标签会增加一层封装首部。",
+    "EtherType identifies the encapsulated protocol. A VLAN tag adds another encapsulation header.",
+    "EtherType 表示封裝的通訊協定。VLAN 標籤會增加一層封裝標頭。"
+  ],
+  [
+    "VLAN ID 标识当前 VLAN 标签所属的逻辑网络。",
+    "The VLAN ID identifies the logical network carried by this VLAN tag.",
+    "VLAN ID 標識目前 VLAN 標籤所屬的邏輯網路。"
+  ],
+  [
+    "源地址和目的地址标识当前 IP 首部中的发送方与接收方。NAT 和隧道可在传输路径上改变地址。",
+    "Source and destination identify the sender and receiver in this IP header. NAT and tunnels can change the addresses along the path.",
+    "來源與目的位址標識目前 IP 標頭中的傳送端與接收端。NAT 和通道可在傳輸路徑上改變位址。"
+  ],
+  [
+    "TTL 或 Hop Limit 在每次路由转发时递减。数值降至 0 时，路由器丢弃该报文。",
+    "TTL or Hop Limit decreases at each forwarding router. A router discards the packet when this value reaches zero.",
+    "TTL 或 Hop Limit 在每次路由轉送時遞減。數值降至 0 時，路由器捨棄該封包。"
+  ],
+  [
+    "IPv4 总长度以字节计，包含首部和载荷。IPv6 载荷长度统计基本首部之后的字节数。",
+    "IPv4 total length counts the header and payload in bytes. IPv6 payload length counts the bytes after the base header.",
+    "IPv4 總長度以位元組計，包含標頭與負載。IPv6 負載長度統計基本標頭之後的位元組數。"
+  ],
+  [
+    "校验和用于检测数据错误。可结合校验结果查看当前值；网卡卸载会影响捕获到的校验和。",
+    "A checksum helps detect data errors. Read the verification result alongside this value; network-card offloading can affect captured checksums.",
+    "檢查碼用於偵測資料錯誤。可搭配驗證結果查看目前值；網卡卸載會影響擷取到的檢查碼。"
+  ],
+  [
+    "端口标识传输层端点。源端口和目的端口区分发送与接收服务。",
+    "Ports identify transport endpoints. Source and destination ports distinguish the sending and receiving services.",
+    "連接埠標識傳輸層端點。來源與目的連接埠區分傳送及接收服務。"
+  ],
+  [
+    "TCP 序号标识字节位置，确认号表示下一个期望接收的字节。这里显示绝对序号。",
+    "TCP sequence numbers track byte positions, and acknowledgments identify the next expected byte. Values here use absolute numbering.",
+    "TCP 序號標識位元組位置，確認號表示下一個預期接收的位元組。這裡顯示絕對序號。"
+  ],
+  [
+    "SYN 发起同步，ACK 表示确认号有效，FIN 结束字节流，RST 重置连接。",
+    "SYN starts synchronization, ACK marks a valid acknowledgment, FIN ends a byte stream, and RST resets a connection.",
+    "SYN 發起同步，ACK 表示確認號有效，FIN 結束位元組流，RST 重設連線。"
+  ],
+  [
+    "接收窗口表示可用的接收容量。这里显示窗口缩放前的首部原始值。",
+    "The receive window advertises available receive capacity. This value is the raw header field before window scaling.",
+    "接收視窗表示可用的接收容量。這裡顯示視窗縮放前的標頭原始值。"
+  ],
+  [
+    "UDP 长度以字节计，包含 8 字节首部和载荷。",
+    "UDP length counts the 8-byte header and payload in bytes.",
+    "UDP 長度以位元組計，包含 8 位元組標頭與負載。"
+  ],
+  [
+    "ICMP Type 决定消息类别，Code 进一步说明含义。ICMP 与 ICMPv6 的编号含义不同。",
+    "ICMP Type selects the message category and Code refines its meaning. ICMP and ICMPv6 use different number assignments.",
+    "ICMP Type 決定訊息類別，Code 進一步說明含義。ICMP 與 ICMPv6 的編號含義不同。"
+  ],
+  [
+    "DNS 查询名是客户端请求解析的域名。可通过事务 ID 查找对应响应。",
+    "The DNS question name is the domain name requested by the client. Match the transaction ID to inspect its response.",
+    "DNS 查詢名稱是用戶端請求解析的網域名稱。可透過交易 ID 尋找對應回應。"
+  ],
+  [
+    "Host 指定 HTTP 请求的目标主机及可选端口。",
+    "Host specifies the target host and optional port of an HTTP request.",
+    "Host 指定 HTTP 請求的目標主機及選用連接埠。"
+  ],
+  [
+    "SNI 携带 TLS ClientHello 请求的服务器名称，供服务器选择对应站点。",
+    "SNI carries the server name requested in TLS ClientHello, allowing a server to select the matching site.",
+    "SNI 攜帶 TLS ClientHello 請求的伺服器名稱，供伺服器選擇對應站台。"
+  ],
+  [
+    "正在等待后台分析或更多数据，字段会随解析进度更新。",
+    "Analysis is waiting for background work or more captured data. Fields update as parsing progresses.",
+    "正在等候背景分析或更多資料，欄位會隨解析進度更新。"
+  ],
+  [
+    "解析完成，可查看消息字段和字节。",
+    "Parsing is complete. Inspect the message fields and bytes.",
+    "解析完成，可查看訊息欄位與位元組。"
+  ],
+  [
+    "消息数据尚不完整，可检查流缺口或继续捕获。",
+    "Message data is incomplete. Check stream gaps or continue capturing.",
+    "訊息資料尚不完整，可檢查串流缺口或繼續擷取。"
+  ],
+  [
+    "分析已达到资源上限，可缩小筛选范围或缩短捕获时段。",
+    "An analysis resource limit was reached. Narrow the filter or capture a shorter session.",
+    "分析已達資源上限，可縮小篩選範圍或縮短擷取時段。"
+  ],
+  [
+    "解密需要匹配的 TLS 密钥日志。请打开密钥日志设置，加载或重新载入端点提供的密钥。",
+    "Decryption needs a matching TLS key log. Open the key-log settings, then load or reload keys supplied by the endpoint.",
+    "解密需要匹配的 TLS 金鑰日誌。請開啟金鑰日誌設定，載入或重新載入端點提供的金鑰。"
+  ],
+  [
+    "暂不支持此协议特性，可查看原始或重组字节。",
+    "This protocol feature is not supported yet. Inspect the original or reassembled bytes.",
+    "暫不支援此協定特性，可查看原始或重組位元組。"
+  ],
+  [
+    "解密认证失败，请检查密钥匹配和流完整性。",
+    "Decryption authentication failed. Check matching keys and stream completeness.",
+    "解密驗證失敗，請檢查金鑰匹配及串流完整性。"
+  ],
+  [
+    "浮动面板",
+    "Float panel",
+    "浮動面板"
+  ],
+  [
+    "停靠面板",
+    "Dock panel",
+    "停駐面板"
+  ],
+  [
+    "关闭面板",
+    "Close panel",
+    "關閉面板"
+  ],
+  [
+    "查看状态说明",
+    "Show status details",
+    "查看狀態說明"
+  ],
+  [
+    "第 %1/%2 页，字节 %3-%4 / %5",
+    "Page %1/%2, bytes %3-%4 / %5",
+    "第 %1/%2 頁，位元組 %3-%4 / %5"
+  ],
+  [
+    "当前结果中已无所选消息，请重新选择",
+    "The selected message is no longer in the results. Select another message.",
+    "目前結果已無所選訊息，請重新選擇"
+  ],
+  [
+    "查找内容，按 Enter 开始",
+    "Find content, press Enter to search",
+    "尋找內容，按 Enter 開始"
+  ],
+  [
+    "文本",
+    "Text",
+    "文字"
+  ],
+  [
+    "十六进制",
+    "Hexadecimal",
+    "十六進位"
+  ],
+  [
+    "区分大小写",
+    "Match case",
+    "區分大小寫"
+  ],
+  [
+    "上一个",
+    "Previous",
+    "上一個"
+  ],
+  [
+    "下一个",
+    "Next",
+    "下一個"
+  ],
+  [
+    "重新查找",
+    "Search again",
+    "重新尋找"
+  ],
+  [
+    "关闭查找",
+    "Close search",
+    "關閉尋找"
+  ],
+  [
+    "请输入完整的十六进制字节，例如 08 00",
+    "Enter complete hexadecimal bytes, for example 08 00",
+    "請輸入完整的十六進位元組，例如 08 00"
+  ],
+  [
+    "来源或内容已改变，请重新查找",
+    "Source or content changed. Search again.",
+    "來源或內容已變更，請重新尋找"
+  ],
+  [
+    "目标已移出当前结果，请重新查找",
+    "Target is no longer in these results. Search again.",
+    "目標已移出目前結果，請重新尋找"
+  ],
+  [
+    "正在查找，已找到 %1 项",
+    "Searching, %1 matches found",
+    "正在尋找，已找到 %1 項"
+  ],
+  [
+    "%1 / %2 项",
+    "%1 / %2 matches",
+    "%1 / %2 項"
+  ],
+  [
+    "已显示前 10000 项",
+    "Showing the first 10000 matches",
+    "已顯示前 10000 項"
+  ],
+  [
+    "内容已更新，可重新查找",
+    "Content updated. Search again to refresh.",
+    "內容已更新，可重新尋找"
+  ],
+  [
+    "报文列表",
+    "Packet list",
+    "封包清單"
+  ],
+  [
+    "当前字段",
+    "Current fields",
+    "目前欄位"
+  ],
+  [
+    "当前报文字节",
+    "Current packet bytes",
+    "目前封包位元組"
+  ],
+  [
+    "查找",
+    "Find",
+    "尋找"
+  ],
+  [
+    "来源已重置，请重新定位",
+    "Source reset. Select a new target.",
+    "來源已重設，請重新定位"
+  ],
+  [
+    "报文已被筛选，可调整筛选后重试",
+    "Packet is hidden by filters. Adjust filters and retry.",
+    "封包已被篩選，可調整篩選後重試"
+  ],
+  [
+    "原报文已覆盖，可跳过此历史项",
+    "Original packet was overwritten. Skip this history entry.",
+    "原封包已覆寫，可跳過此歷程項目"
+  ],
+  [
+    "应用消息",
+    "Application messages",
+    "應用程式訊息"
+  ],
+  [
+    "当前消息字节",
+    "Current message bytes",
+    "目前訊息位元組"
+  ],
+  [
+    "目标已移出当前结果，可跳过此历史项",
+    "Target is no longer in these results. Skip this history entry.",
+    "目標已移出目前結果，可跳過此歷程項目"
+  ],
+  [
+    "捕获情况",
+    "Capture overview",
+    "擷取概況"
+  ],
+  [
+    "分析进度",
+    "Analysis progress",
+    "分析進度"
+  ],
+  [
+    "资源占用",
+    "Resource usage",
+    "資源使用量"
+  ],
+  [
+    "待补充分析",
+    "Analysis to complete",
+    "待補充分析"
+  ],
+  [
+    "当前缓存中仍需补充分析的报文",
+    "Retained packets with analysis still to complete",
+    "目前快取中仍需補充分析的封包"
+  ],
+  [
+    "分析输入队列",
+    "Analysis input queue",
+    "分析輸入佇列"
+  ],
+  [
+    "分析状态",
+    "Analysis state",
+    "分析狀態"
+  ],
+  [
+    "待交付结果",
+    "Results awaiting delivery",
+    "待交付結果"
+  ]
+]
