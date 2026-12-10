@@ -34,12 +34,12 @@
   background: var(--bar);
 }
 .timeline-head > strong {
-  font-size: 12px;
+  font-size: var(--pm-label-size);
   font-weight: 600;
   letter-spacing: 0.2px;
 }
 .timecode {
-  font: 16px/1 var(--font-mono);
+  font: var(--pm-data);
   letter-spacing: -0.4px;
   color: var(--accent);
   padding: 0 8px;
@@ -47,7 +47,7 @@
   font-variant-numeric: tabular-nums;
 }
 .timeline-head .compact {
-  font-size: 10px;
+  font-size: var(--pm-label-size);
   height: 23px;
 }
 .timeline-zoom {
@@ -68,7 +68,7 @@
 }
 .timeline-controls .compact {
   height: 24px;
-  font-size: 10px;
+  font-size: var(--pm-label-size);
   gap: 3px;
 }
 .timeline-controls .compact .icon {
@@ -82,7 +82,7 @@
 }
 .transport-controls select {
   height: 22px;
-  font: 10px var(--font-mono);
+  font: var(--pm-data);
   padding: 0 4px;
   width: 48px;
 }
@@ -100,7 +100,7 @@
 }
 .timeline-controls > select {
   height: 23px;
-  font-size: 10px;
+  font-size: var(--pm-label-size);
   padding: 0 5px;
 }
 .control-divider {
@@ -130,7 +130,7 @@
   align-items: center;
   justify-content: space-between;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--pm-label-size);
   background: var(--bar);
   border-bottom: 1px solid var(--border);
   position: sticky;
@@ -150,7 +150,7 @@
   border-bottom: 1px solid #7777770c;
   border-radius: 0;
   padding: 0 8px;
-  font-size: 10px;
+  font-size: var(--pm-label-size);
   justify-content: flex-start;
   background: var(--surface);
 }
@@ -162,7 +162,7 @@
 }
 .track-number {
   color: var(--muted);
-  font: 9px var(--font-mono);
+  font: var(--pm-data);
 }
 .track-swatch {
   width: 4px;
@@ -171,12 +171,12 @@
   background: var(--track-color);
 }
 .track-label strong {
-  font: 11px var(--font-sans);
+  font: var(--pm-label);
   flex: 1;
   text-align: left;
 }
 .track-label > span:last-child {
-  font: 10px var(--font-mono);
+  font: var(--pm-data);
   color: var(--muted);
   max-width: 55px;
   overflow: hidden;
@@ -216,7 +216,7 @@
   position: absolute;
   top: 7px;
   transform: translateX(-50%);
-  font: 9px var(--font-mono);
+  font: var(--pm-data);
   color: var(--muted);
   white-space: nowrap;
   pointer-events: none;
@@ -267,7 +267,7 @@
   display: grid;
   place-items: center;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--pm-label-size);
   pointer-events: none;
 }
 .work-handle {
@@ -358,7 +358,7 @@
   border: 1px solid var(--border);
   box-shadow: 0 3px 12px #0003;
   padding: 4px 7px;
-  font: 10px var(--font-mono);
+  font: var(--pm-data);
   pointer-events: none;
   z-index: 9;
   white-space: nowrap;
@@ -377,7 +377,7 @@
   background: var(--bar);
   border-top: 1px solid var(--border);
   color: var(--muted);
-  font: 9px var(--font-mono);
+  font: var(--pm-data);
   white-space: nowrap;
   overflow: hidden;
 }
@@ -417,19 +417,19 @@
 }
 .stat-summary span,
 .stat-columns {
-  font-size: 11px;
+  font-size: var(--pm-label-size);
   color: var(--muted);
 }
 .stat-summary strong {
   color: var(--accent);
-  font: 19px var(--font-mono);
+  font: var(--pm-value);
 }
 .stat-columns {
   display: flex;
   justify-content: space-between;
 }
 .stat-row > span:last-child {
-  font: 12px var(--font-mono);
+  font: var(--pm-data);
   min-width: 96px;
   text-align: right;
 }
@@ -443,7 +443,7 @@
     gap: 5px;
   }
   .timeline-head > strong {
-    font-size: 11px;
+    font-size: var(--pm-label-size);
   }
   .timeline-shortcuts {
     display: none;
@@ -456,7 +456,7 @@
   background: var(--bar);
 }
 .packet-row > span[data-cell="protocol"] {
-  font: 10px var(--font-sans);
+  font: var(--pm-label);
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--muted);
@@ -517,13 +517,13 @@
     display: none;
   }
   .timeline-head > strong {
-    font-size: 11px;
+    font-size: var(--pm-label-size);
   }
   .timecode {
     font-size: 14px;
   }
   .timeline-controls .compact {
-    font-size: 9px;
+    font-size: var(--pm-label-size);
     padding-inline: 5px;
   }
   .timeline-head .timeline-zoom {
@@ -534,7 +534,7 @@
   }
   .workspace-switcher button {
     padding: 0 7px;
-    font-size: 9px;
+    font-size: var(--pm-label-size);
   }
   .timeline-head .icon-button {
     width: 22px;
@@ -595,15 +595,15 @@
 }
 .track-label strong,
 .track-label > span:last-child {
-  font-size: 12px;
+  font-size: var(--pm-label-size);
 }
 .track-number {
-  font-size: 10px;
+  font-size: var(--pm-label-size);
 }
 .timeline-bottom {
   height: auto;
   min-height: 26px;
-  font-size: 11px;
+  font-size: var(--pm-label-size);
 }
 .timeline-navigator {
   flex: none;

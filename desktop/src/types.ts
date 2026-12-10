@@ -20,6 +20,7 @@ export interface DisplayFilter {
   expression: string;
 }
 export interface RecordingSettings {
+  mode?: "all" | "matching";
   directory: string;
   prefix: string;
   segmentMib: number;
@@ -29,6 +30,13 @@ export interface RecordingSettings {
   seconds?: number;
 }
 export interface RecordingInfo {
+  queueDropped?: number;
+  filtered?: {
+    criteria: DisplayFilter;
+    pending: number;
+    undetermined: number;
+    evicted: number;
+  };
   active: boolean;
   stopping: boolean;
   packets: string;
@@ -89,6 +97,12 @@ export interface ViewInfo {
   sort: { column: string; descending: boolean };
   task: {
     opening: boolean;
+    fileOpen?: {
+      id: string;
+      path: string;
+      state: "opening" | "opened" | "failed" | "cancelled";
+      error: string;
+    } | null;
     exporting: boolean;
     exportProgress: number;
     error: string;
@@ -189,7 +203,18 @@ export interface StreamDirection {
     rawOffset: number;
   }[];
 }
+export interface StreamAvailability {
+  state:
+    "unselected" | "pending" | "ready" | "unavailable" | "stale" | "failed";
+  revision: string | null;
+  error: string | null;
+}
+export interface StreamPage {
+  availability: StreamAvailability;
+  page: BytePage | null;
+}
 export interface AnalysisInfo {
+  streamAvailability: StreamAvailability;
   binding: Binding;
   sourceName: string;
   valid: boolean;

@@ -1,7 +1,14 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { OverflowMenu, OverflowMenuItem } from "@carbon/react";
+import { paintChart, useChartCeiling } from "./chart-frame";
 import { request } from "./api";
 import { useT } from "./i18n";
-import { relativeTime, timeAt, timeFraction } from "./timeline-model";
+import {
+  overlapsSpan,
+  relativeTime,
+  timeAt,
+  timeFraction,
+} from "./timeline-model";
 import type {
   ApplicationSelection,
   OverviewData,
@@ -31,6 +38,7 @@ export function binRate(
 ): number | null {
   const seconds = Number(bin.durationNs) / 1e9;
   const count = direction < 0 ? bin.counts : bin.counts.directions[direction];
+  if (!count) return null;
   if (metric === "count") return Number(count.packets);
   if (seconds <= 0) return null;
   return metric === "bits"
@@ -69,16 +77,22 @@ export function OverviewSummary({
       <span className="down">
         ↓ {t("下行")} <b>{shortCount(data.selected.directions[1]?.packets)}</b>
       </span>
-      <span>
-        {t("本地互访")}{" "}
-        <b>{shortCount(data.selected.directions[2]?.packets)}</b>
-      </span>
-      <span title={t("组播与广播")}>
-        {t("组播")} <b>{shortCount(data.selected.directions[3]?.packets)}</b>
-      </span>
-      <span>
-        {t("未分类")} <b>{shortCount(data.selected.directions[4]?.packets)}</b>
-      </span>
+      <OverflowMenu size="sm" flipped iconDescription={t("其他方向计数")}>
+        {[
+          ["本地互访", 2],
+          ["组播与广播", 3],
+          ["未分类", 4],
+        ].map(([label, index]) => (
+          <OverflowMenuItem
+            key={label}
+            itemText={
+              t(String(label)) +
+              " · " +
+              shortCount(data.selected.directions[Number(index)]?.packets)
+            }
+          />
+        ))}
+      </OverflowMenu>
       <span className="spacer" />
       <button
         className="compact"
@@ -123,6 +137,7 @@ type PlotBin = {
   right: number;
   value: number | null;
   connected: boolean;
+  instant: boolean;
 };
 
 function paintSeries(
@@ -143,6 +158,15 @@ function paintSeries(
 
   if (style === "bars") {
     for (const bin of bins) {
+      if (bin.instant) {
+        ctx.fillRect(
+          Math.max(0, Math.min(width - 2, bin.left - 1)),
+          baseline - 4,
+          2,
+          4,
+        );
+        continue;
+      }
       if (!bin.value) continue;
       const columnWidth = Math.min(width, Math.max(2, bin.right - bin.left));
       const position = Math.min(bin.left, width - columnWidth);
@@ -166,6 +190,11 @@ function paintSeries(
     for (const [index, bin] of bins.entries()) {
       if (bin.value === null) {
         previous = undefined;
+        if (bin.instant)
+          points.push([
+            Math.max(2, Math.min(width - 2, bin.left)),
+            baseline - 4,
+          ]);
         continue;
       }
       const y = valueHeight(bin.value);
@@ -217,6 +246,8 @@ export function TrafficPlot({
   style,
   directionView,
   theme,
+  interactive = true,
+  axisScope,
 }: {
   data: OverviewData;
   start: string;
@@ -227,9 +258,12 @@ export function TrafficPlot({
   style: TrafficChartStyle;
   directionView: TrafficDirectionView;
   theme: string;
+  interactive?: boolean;
+  axisScope?: string;
 }) {
   const t = useT(),
     canvas = useRef<HTMLCanvasElement>(null),
+    backing = useRef<HTMLCanvasElement>(null),
     holder = useRef<HTMLDivElement>(null),
     [size, setSize] = useState({ width: 600, height: 110 }),
     [hoverTime, setHoverTime] = useState<string | null>(null);
@@ -244,7 +278,7 @@ export function TrafficPlot({
       : metric === "count"
         ? t("包／桶")
         : "packets/s";
-  const { plotted, maximum } = useMemo(() => {
+  const { plotted, peak } = useMemo(() => {
     const series: TrafficSeries[] = [];
     if (!isMirror)
       series.push({
@@ -284,30 +318,49 @@ export function TrafficPlot({
     const range = { start, end };
     const plotted = series.map((entry) => {
       let previousEnd: bigint | null = null;
-      const points = entry.bins.map((bin) => {
-        const value = binRate(bin, entry.direction, metric);
-        const begin = BigInt(bin.startNs);
-        const connected =
-          value !== null && previousEnd !== null && begin <= previousEnd;
-        previousEnd = value === null ? null : BigInt(bin.endNs);
-        if (value !== null) peak = Math.max(peak, value);
-        return {
-          left: timeFraction(bin.startNs, range) * size.width,
-          right: timeFraction(bin.endNs, range) * size.width,
-          value,
-          connected,
-        };
-      });
+      const points = entry.bins
+        .filter((bin) =>
+          overlapsSpan({ start: bin.startNs, end: bin.endNs }, range),
+        )
+        .map((bin) => {
+          const value = binRate(bin, entry.direction, metric);
+          const begin = BigInt(bin.startNs);
+          const connected =
+            value !== null && previousEnd !== null && begin <= previousEnd;
+          previousEnd = value === null ? null : BigInt(bin.endNs);
+          if (value !== null) peak = Math.max(peak, value);
+          return {
+            left: timeFraction(bin.startNs, range) * size.width,
+            right: timeFraction(bin.endNs, range) * size.width,
+            value,
+            connected,
+            instant:
+              value === null &&
+              BigInt(
+                (entry.direction < 0
+                  ? bin.counts
+                  : bin.counts.directions[entry.direction]
+                )?.packets ?? "0",
+              ) > 0n,
+          };
+        });
       return { entry, points };
     });
-    return { plotted, maximum: peak || 1 };
+    return { plotted, peak };
   }, [data, effectiveView, isMirror, metric, start, end, size.width]);
+
+  const maximum = useChartCeiling(
+    peak,
+    JSON.stringify([axisScope, metric, effectiveView, data.directionRevision]),
+    !interactive,
+  );
 
   useLayoutEffect(() => {
     if (!holder.current) return;
     const observer = new ResizeObserver((entries) => {
       const r = entries[0].contentRect;
-      const width = Math.max(1, Math.floor(r.width));
+      if (r.width <= 0 || r.height <= 0) return;
+      const width = Math.floor(r.width);
       const height = Math.max(36, Math.floor(r.height));
       setSize((old) =>
         old.width === width && old.height === height ? old : { width, height },
@@ -317,48 +370,41 @@ export function TrafficPlot({
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    const element = canvas.current;
-    const ctx = element?.getContext("2d");
-    if (!ctx || !element) return;
-    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+  useLayoutEffect(() => {
     const { width, height } = size;
-    if (element.width !== Math.round(width * dpr))
-      element.width = Math.round(width * dpr);
-    if (element.height !== Math.round(height * dpr))
-      element.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-    const palette = getComputedStyle(element);
-    const top = 24;
-    const bottom = height - 4;
-    const baseline = isMirror ? (top + bottom) / 2 : bottom;
-    const available = baseline - top;
-    for (let index = 0; index <= 4; index++) {
-      const y = top + ((bottom - top) * index) / 4;
-      ctx.strokeStyle = palette
-        .getPropertyValue(y === baseline ? "--border" : "--traffic-grid")
-        .trim();
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-      ctx.stroke();
-    }
-    for (const { entry, points } of plotted) {
-      const color = palette.getPropertyValue(`--traffic-${entry.color}`).trim();
-      paintSeries(
-        ctx,
-        points,
-        style,
-        color,
-        entry,
-        width,
-        baseline,
-        (value) =>
-          baseline + (entry.reverse ? 1 : -1) * available * (value / maximum),
-      );
-    }
+    paintChart(canvas.current, backing, size, (ctx, palette) => {
+      const top = 24;
+      const bottom = height - 4;
+      const baseline = isMirror ? (top + bottom) / 2 : bottom;
+      const available = baseline - top;
+      for (let index = 0; index <= 4; index++) {
+        const y = top + ((bottom - top) * index) / 4;
+        ctx.strokeStyle = palette
+          .getPropertyValue(y === baseline ? "--border" : "--traffic-grid")
+          .trim();
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+      for (const { entry, points } of plotted) {
+        const color = palette
+          .getPropertyValue(`--traffic-${entry.color}`)
+          .trim();
+        paintSeries(
+          ctx,
+          points,
+          style,
+          color,
+          entry,
+          width,
+          baseline,
+          (value) =>
+            baseline + (entry.reverse ? 1 : -1) * available * (value / maximum),
+        );
+      }
+    });
   }, [size, plotted, maximum, isMirror, style, theme]);
 
   const bucketAt = (bins: OverviewBin[]) =>
@@ -366,9 +412,16 @@ export function TrafficPlot({
       ? undefined
       : bins.find(
           (bin) =>
-            BigInt(bin.startNs) <= BigInt(hoverTime) &&
-            (BigInt(bin.endNs) > BigInt(hoverTime) ||
-              (bin.endNs === end && hoverTime === end)),
+            ((bin.startNs === bin.endNs || BigInt(bin.durationNs) === 0n) &&
+              Math.abs(
+                timeFraction(bin.startNs, { start, end }) -
+                  timeFraction(hoverTime, { start, end }),
+              ) *
+                size.width <=
+                4) ||
+            (BigInt(bin.startNs) <= BigInt(hoverTime) &&
+              (BigInt(bin.endNs) > BigInt(hoverTime) ||
+                (bin.endNs === end && hoverTime === end))),
         );
   const bin = bucketAt(data.bins);
   const background = bucketAt(data.background);
@@ -378,6 +431,7 @@ export function TrafficPlot({
   };
   const hovered = bin ?? background;
   const readout =
+    interactive &&
     hoverTime &&
     (hovered
       ? [
@@ -387,6 +441,7 @@ export function TrafficPlot({
             ? [`↑ ${format(bin, 0)}`, `↓ ${format(bin, 1)}`]
             : []),
           `${t("全程")} ${format(background, -1)} ${unit}`,
+          `${shortCount(hovered.counts.packets)} ${t("包数")}`,
         ].join(" · ")
       : t("该时间段没有匹配报文"));
 
@@ -397,6 +452,7 @@ export function TrafficPlot({
       data-direction-view={effectiveView}
       ref={holder}
       onPointerMove={(event) => {
+        if (!interactive) return;
         const rect = event.currentTarget.getBoundingClientRect();
         setHoverTime(
           timeAt((event.clientX - rect.left) / Math.max(1, rect.width), {
@@ -434,26 +490,26 @@ export function TrafficPlot({
           {readout}
         </div>
       )}
-      {!hasReference && (
-        <div className="overview-direction-hint">
-          {t("选择本地主机以显示上下行")}
-        </div>
-      )}
     </div>
   );
 }
+
+const emptyPerformanceSamples: PerformanceSample[] = [];
 
 export function PerformancePlot({
   data,
   metric,
   theme,
+  axisScope,
 }: {
   data: PerformanceData | null | undefined;
   metric: string;
   theme: string;
+  axisScope: string;
 }) {
   const t = useT(),
     ref = useRef<HTMLCanvasElement>(null),
+    backing = useRef<HTMLCanvasElement>(null),
     holder = useRef<HTMLDivElement>(null),
     [size, setSize] = useState({ width: 600, height: 100 });
   const field =
@@ -476,79 +532,102 @@ export function PerformancePlot({
           : metric === "queueBytes"
             ? "KiB"
             : "ms";
-  const samples = data?.samples ?? [],
+  const samples = data?.samples ?? emptyPerformanceSamples,
     last = samples.at(-1),
     value = last?.[field];
+  const runtimeLabel = t("运行时间");
+  const values = useMemo(
+    () =>
+      samples.map((sample) =>
+        sample[field] == null
+          ? null
+          : Number(sample[field]) / (metric === "queueBytes" ? 1024 : 1),
+      ),
+    [samples, field, metric],
+  );
+  const peak = useChartCeiling(
+    Math.max(1, ...values.map((value) => value ?? 0)),
+    JSON.stringify([axisScope, metric]),
+  );
   useLayoutEffect(() => {
     if (!holder.current) return;
-    const o = new ResizeObserver((entries) =>
-      setSize({
-        width: Math.max(1, Math.floor(entries[0].contentRect.width)),
-        height: Math.max(36, Math.floor(entries[0].contentRect.height)),
-      }),
-    );
+    const o = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width < 1 || height < 1) return;
+      setSize((old) =>
+        old.width === Math.floor(width) &&
+        old.height === Math.max(56, Math.floor(height))
+          ? old
+          : {
+              width: Math.floor(width),
+              height: Math.max(56, Math.floor(height)),
+            },
+      );
+    });
     o.observe(holder.current);
     return () => o.disconnect();
   }, []);
-  useEffect(() => {
-    const canvas = ref.current,
-      ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    const ratio = Math.min(devicePixelRatio || 1, 1.5),
-      w = size.width,
-      h = size.height;
-    if (canvas.width !== Math.round(w * ratio))
-      canvas.width = Math.round(w * ratio);
-    if (canvas.height !== Math.round(h * ratio))
-      canvas.height = Math.round(h * ratio);
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    const values = samples.map((s) =>
-      s[field] == null
-        ? null
-        : Number(s[field]) / (metric === "queueBytes" ? 1024 : 1),
-    );
-    const peak = Math.max(1, ...values.map((v) => v ?? 0)),
-      first = samples[0]?.elapsedMs ?? 0,
-      span = Math.max(1000, (samples.at(-1)?.elapsedMs ?? 0) - first);
-    ctx.strokeStyle = theme === "light" ? "#19202a12" : "#ffffff0c";
-    for (let i = 0; i < 3; i++) {
-      const at = 24 + ((h - 40) * i) / 2;
-      ctx.beginPath();
-      ctx.moveTo(0, at);
-      ctx.lineTo(w, at);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = theme === "light" ? "#795b00" : "#d8b43c";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    let active = false;
-    for (let i = 0; i < samples.length; i++) {
-      if (values[i] === null) {
-        active = false;
-        continue;
+  useLayoutEffect(() => {
+    const { width: w, height: h } = size;
+    paintChart(ref.current, backing, size, (ctx, palette) => {
+      const first = samples[0]?.elapsedMs ?? 0,
+        span = Math.max(1000, (samples.at(-1)?.elapsedMs ?? 0) - first);
+      ctx.strokeStyle = palette
+        .getPropertyValue("--cds-border-subtle-01")
+        .trim();
+      for (let i = 0; i < 3; i++) {
+        const at = 24 + ((h - 40) * i) / 2;
+        ctx.beginPath();
+        ctx.moveTo(0, at);
+        ctx.lineTo(w, at);
+        ctx.stroke();
       }
-      const x = ((samples[i].elapsedMs - first) / span) * w,
-        y = h - 18 - (values[i]! / peak) * (h - 42);
-      if (!active) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-      active = true;
-    }
-    ctx.stroke();
-    ctx.fillStyle = theme === "light" ? "#5d6571" : "#a8adb5";
-    ctx.font = "10px Consolas,monospace";
-    ctx.fillText(peak.toFixed(1) + " " + unit, 7, 16);
-    ctx.fillText(
-      t("运行时间") +
-        " " +
-        (first / 1000).toFixed(0) +
-        "s → " +
-        ((first + span) / 1000).toFixed(0) +
-        "s",
-      7,
-      h - 3,
-    );
-  }, [data, field, metric, theme, size, t("运行时间")]);
+      ctx.strokeStyle = palette.getPropertyValue("--cds-link-primary").trim();
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      let active = false;
+      for (let i = 0; i < samples.length; i++) {
+        if (values[i] === null) {
+          active = false;
+          continue;
+        }
+        const x = ((samples[i].elapsedMs - first) / span) * w,
+          y = h - 18 - (values[i]! / peak) * (h - 42);
+        if (!active) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+        active = true;
+      }
+      ctx.stroke();
+      ctx.fillStyle = palette.getPropertyValue("--cds-link-primary").trim();
+      samples.forEach((sample, i) => {
+        const value = values[i];
+        if (value === null || values[i - 1] != null || values[i + 1] != null)
+          return;
+        ctx.beginPath();
+        ctx.arc(
+          Math.max(2, Math.min(w - 2, ((sample.elapsedMs - first) / span) * w)),
+          h - 18 - (value / peak) * (h - 42),
+          2,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+      });
+      ctx.fillStyle = palette.getPropertyValue("--cds-text-secondary").trim();
+      ctx.font = palette.getPropertyValue("--pm-data").trim();
+      ctx.fillText(peak.toFixed(1) + " " + unit, 7, 16);
+      ctx.fillText(
+        runtimeLabel +
+          " " +
+          (first / 1000).toFixed(0) +
+          "s → " +
+          ((first + span) / 1000).toFixed(0) +
+          "s",
+        7,
+        h - 3,
+      );
+    });
+  }, [samples, values, peak, size, theme, unit, runtimeLabel]);
   return (
     <div className="overview-performance" ref={holder}>
       <canvas ref={ref} aria-label={t("运行性能")} />
@@ -628,10 +707,6 @@ export function ApplicationPicker({
         </div>
       ))}
       <div className="analysis-coverage">
-        <span>
-          {t("已识别")} {shortCount(data.coverage.identified)} · {t("待分析")}{" "}
-          {shortCount(data.coverage.pending)}
-        </span>
         {Number(data.coverage.unindexed) > 0 && (
           <span>
             {t("索引已过期")} {shortCount(data.coverage.unindexed)}
@@ -733,7 +808,6 @@ export function ReferenceEditor({
         placeholder="192.0.2.1, 2001:db8::1"
         onChange={(e) => setValue(e.target.value)}
       />
-      <span className="muted">{t("用逗号分隔本地地址")}</span>
       <div>
         <button
           className="primary compact"

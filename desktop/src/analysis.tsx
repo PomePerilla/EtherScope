@@ -14,6 +14,7 @@ import {
   type AnalysisInfo,
   type Binding,
   type BytePage,
+  type StreamPage,
   type Conversation,
   type Field,
   type MessageDetails,
@@ -36,14 +37,21 @@ const statusLabels = {
   unsupported: "不支持",
   authentication_failed: "认证失败",
 };
-const statusHelp = {
-  pending: "选择报文或会话后开始分析。",
-  complete: "解析完成，可查看消息字段和字节。",
-  incomplete: "消息数据尚不完整，可检查流缺口或继续捕获。",
-  limited: "分析已达到资源预算，可缩小范围后重新分析。",
-  missing_keys: "导入匹配的 TLS 密钥日志后重新分析。",
-  unsupported: "当前协议或加密套件尚未支持，可查看原始字段和字节。",
-  authentication_failed: "解密认证失败，请检查密钥匹配和流完整性。",
+const streamStateLabels = {
+  unselected: "选择 TCP 会话",
+  pending: "正在重组 TCP 流",
+  ready: "正在读取流字节",
+  unavailable: "会话已不在缓存中",
+  stale: "分析来源已变更",
+  failed: "TCP 流重组失败",
+} as const;
+const tcpStateLabels: Record<string, string> = {
+  midstream: "捕获中途",
+  handshake: "握手中",
+  established: "已建立",
+  closing: "关闭中",
+  closed: "已关闭",
+  reset: "已重置",
 };
 export interface AnalysisProps {
   kind: PanelKind;
@@ -76,8 +84,6 @@ export function AnalysisPanel({
     [message, setMessage] = useState<MessageDetails | null>(null),
     [bytes, setBytes] = useState<BytePage | null>(null),
     [field, setField] = useState<SelectedField | null>(null),
-    [help, setHelp] = useState(false),
-    [statusOpen, setStatusOpen] = useState(false),
     [notice, setNotice] = useState(""),
     [packet, setPacket] = useState(""),
     [tab, setTab] = useState("messages"),
@@ -85,6 +91,25 @@ export function AnalysisPanel({
     [sessions, setSessions] = useState<Conversation[]>([]),
     [sort, setSort] = useState({ column: "id", descending: false }),
     [direction, setDirection] = useState(0);
+  const [pendingSession, setPendingSession] = useState<string | null>(null);
+  const [stream, setStream] = useState<{
+    key: string;
+    result: StreamPage;
+  } | null>(null);
+  const [streamPageRequest, requestStreamPage] = useState(0);
+  const [streamReadError, setStreamReadError] = useState("");
+  const queuedSession = useRef<Binding | null>(null);
+  const selectingSession = useRef(false);
+  const selectionMounted = useRef(true);
+  const streamRequest = useRef(0);
+  useEffect(() => {
+    selectionMounted.current = true;
+    return () => {
+      selectionMounted.current = false;
+      queuedSession.current = null;
+      rebindRevision.current++;
+    };
+  }, []);
   const container = useRef<HTMLDivElement>(null),
     scroll = useRef<HTMLDivElement>(null),
     read = useRef({
@@ -104,6 +129,14 @@ export function AnalysisPanel({
   const binding = info?.binding,
     key = binding ? bindingKey(binding) : "";
   const [restored, setRestored] = useState(0);
+  const streamKey = key + ":" + direction;
+  const streamResult =
+    stream?.key === streamKey && !pendingSession ? stream.result : null;
+  const streamState = pendingSession
+    ? "pending"
+    : (info?.streamAvailability.state ?? "unselected");
+  const viewStreamPage =
+    streamState === "ready" ? (streamResult?.page ?? null) : null;
   useEffect(() => {
     if (!floating) return;
     const listener = listen<string>("restore-presentation", (event) => {
@@ -121,8 +154,7 @@ export function AnalysisPanel({
     selected,
     page: read.current.page,
     field,
-    help,
-    statusOpen,
+
     packet,
     tab,
     ratio,
@@ -166,18 +198,17 @@ export function AnalysisPanel({
   }, [
     selected,
     field,
-    help,
-    statusOpen,
     packet,
     tab,
     ratio,
     sort,
     direction,
     bytes?.offset,
+    viewStreamPage?.offset,
   ]);
   const restoreScroll = useRef<number[] | null>(null);
   useEffect(() => {
-    if (message && restoreScroll.current) {
+    if ((tab === "bytes" ? viewStreamPage : message) && restoreScroll.current) {
       const values = restoreScroll.current;
       restoreScroll.current = null;
       requestAnimationFrame(() =>
@@ -190,7 +221,7 @@ export function AnalysisPanel({
           }),
       );
     }
-  }, [message]);
+  }, [message, tab, viewStreamPage?.offset]);
   const list = useVirtualizer({
     count: info?.messageTotal ?? 0,
     getScrollElement: () => scroll.current,
@@ -262,7 +293,7 @@ export function AnalysisPanel({
       setBytes(null);
       setField(null);
       setNotice("");
-      setHelp(false);
+
       requests.current++;
       scrollPositions.current.clear();
       state.restoring = true;
@@ -279,8 +310,7 @@ export function AnalysisPanel({
             state.field = saved.field ?? null;
             setSelected(state.selected);
             setField(state.field);
-            setHelp(Boolean(saved.help));
-            setStatusOpen(Boolean(saved.statusOpen));
+
             setPacket(saved.packet ?? "");
             state.packetMessage = saved.selected ?? "";
             setTab(saved.tab ?? "messages");
@@ -303,7 +333,7 @@ export function AnalysisPanel({
       setMessage(null);
       setBytes(null);
       setField(null);
-      setNotice("来源已重置，请重新分析");
+      setNotice("来源已重置");
       return;
     }
     if (!state.initialized && info.firstKey) {
@@ -320,7 +350,7 @@ export function AnalysisPanel({
       setMessage(null);
       setBytes(null);
       setField(null);
-      setNotice("当前结果中已无所选消息，请重新选择");
+      setNotice("所选消息已失效");
       requests.current++;
     }
   }, [key, info?.revision, info?.valid, info?.requestedSelection, restored]);
@@ -413,6 +443,9 @@ export function AnalysisPanel({
     rebinding.current = true;
     rebindRevision.current++;
     requests.current++;
+    streamRequest.current++;
+    setStream(null);
+    setStreamReadError("");
     setInfo(null);
     setSessions([]);
     setNotice("");
@@ -423,23 +456,47 @@ export function AnalysisPanel({
     }
   };
   const selectSession = async (id: string) => {
-    if (!binding || rebinding.current) return;
+    if (!binding || (rebinding.current && !selectingSession.current)) return;
+    queuedSession.current = {
+      context: binding.context,
+      conversationId: id,
+      packetId: null,
+    };
+    rebindRevision.current++;
+    streamRequest.current++;
+    requests.current++;
+    setPendingSession(id);
+    setStream(null);
+    setStreamReadError("");
+    setNotice("");
+    if (selectingSession.current) return;
+
+    selectingSession.current = true;
+    rebinding.current = true;
     try {
-      await request("bind", {
-        panel: kind,
-        binding: {
-          context: binding.context,
-          conversationId: id,
-          packetId: null,
-        },
-      });
-      const next = await invoke<AnalysisInfo>("analysis_view", {
-        panel: kind,
-        ...pageOptions.current,
-      });
-      setInfo(next);
-    } catch (e) {
-      onError(e);
+      while (selectionMounted.current && queuedSession.current) {
+        const target = queuedSession.current;
+        const revision = rebindRevision.current;
+        queuedSession.current = null;
+        try {
+          await request("bind", { panel: kind, binding: target });
+          if (!selectionMounted.current || revision !== rebindRevision.current)
+            continue;
+          const next = await invoke<AnalysisInfo>("analysis_view", {
+            panel: kind,
+            ...pageOptions.current,
+          });
+          if (selectionMounted.current && revision === rebindRevision.current)
+            setInfo(next);
+        } catch (error) {
+          if (selectionMounted.current && revision === rebindRevision.current)
+            setNotice(String(error));
+        }
+      }
+    } finally {
+      selectingSession.current = false;
+      rebinding.current = false;
+      if (selectionMounted.current) setPendingSession(null);
     }
   };
   const actualFields = message ? fieldsRef.current : [];
@@ -465,15 +522,58 @@ export function AnalysisPanel({
     getItemKey: (i) => sorted[i].id,
   });
   useEffect(() => {
-    if (tab === "bytes" && binding)
-      request<BytePage>("streamBytes", {
-        binding,
-        direction,
-        offset: read.current.page,
+    if (
+      kind !== "tcp" ||
+      tab !== "bytes" ||
+      !binding ||
+      pendingSession ||
+      streamState !== "ready" ||
+      read.current.restoring
+    )
+      return;
+    const sequence = ++streamRequest.current;
+    let active = true;
+    setStreamReadError("");
+    void request<StreamPage>("streamBytes", {
+      binding,
+      direction,
+      offset: read.current.page,
+    })
+      .then((result) => {
+        if (!active || sequence !== streamRequest.current) return;
+        if (result.page) read.current.page = result.page.offset;
+        setStream((previous) => {
+          const before = previous?.result.page;
+          const next = result.page;
+          return previous?.key === streamKey &&
+            result.availability.state === "ready" &&
+            before &&
+            next &&
+            before.offset === next.offset &&
+            before.total === next.total &&
+            before.bytes.length === next.bytes.length &&
+            before.bytes.every((byte, i) => byte === next.bytes[i])
+            ? previous
+            : { key: streamKey, result };
+        });
       })
-        .then(setBytes)
-        .catch(onError);
-  }, [tab, direction, key, info?.revision]);
+      .catch((error) => {
+        if (active && sequence === streamRequest.current)
+          setStreamReadError(String(error));
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    kind,
+    tab,
+    streamKey,
+    streamState,
+    info?.streamAvailability.revision,
+    streamPageRequest,
+    pendingSession,
+    restored,
+  ]);
   const row = info?.messages.find((m) => m.key === selected);
   const packets = row?.availablePacketIds ?? [];
   return (
@@ -511,33 +611,21 @@ export function AnalysisPanel({
         )}
       </div>
       {info && (
-        <>
-          <button
-            className={"analysis-status " + info.status}
-            onClick={() => setStatusOpen(!statusOpen)}
-            aria-expanded={statusOpen}
-          >
-            <span className="status-dot" />
-            {t(statusLabels[info.status])}
-            {info.running ? " · " + t("分析") + "…" : ""}
-            <span className="spacer" />
-            <Icon name="help" />
-          </button>
-          {statusOpen && (
-            <div className="help" tabIndex={0}>
-              {t(statusHelp[info.status])}
-              {info.error && <div>{t(info.error)}</div>}
-            </div>
+        <div className={"analysis-status " + info.status}>
+          <span className="status-dot" aria-hidden="true" />
+          {t(info.running ? "分析中" : statusLabels[info.status])}
+          {info.error && (
+            <span className="analysis-error" title={t(info.error)}>
+              {t(info.error)}
+            </span>
           )}
-        </>
+          {info.valid && !info.canLocate && <span>{t("来源不同")}</span>}
+        </div>
       )}
       {notice && (
         <div className="panel-notice" role="status">
           {t(notice)}
         </div>
-      )}
-      {info && !info.canLocate && info.valid && (
-        <div className="panel-notice">{t("请切回分析绑定的来源后定位")}</div>
       )}
       {kind === "tcp" && (
         <div className="sessions">
@@ -574,7 +662,9 @@ export function AnalysisPanel({
                     tabIndex={0}
                     className={
                       "session-row " +
-                      (s.id === binding?.conversationId ? "selected" : "")
+                      (s.id === (pendingSession ?? binding?.conversationId)
+                        ? "selected"
+                        : "")
                     }
                     key={s.id}
                     data-session={s.id}
@@ -598,40 +688,52 @@ export function AnalysisPanel({
                     </span>
                     <span>{s.packets}</span>
                     <span>{s.bytes}</span>
-                    <span>{s.state}</span>
+                    <span
+                      className="session-state"
+                      title={t(tcpStateLabels[s.state] ?? s.state)}
+                    >
+                      {t(tcpStateLabels[s.state] ?? s.state)}
+                    </span>
                   </div>
                 );
               })}
             </div>
-            {!sorted.length && (
-              <div className="empty">{t("当前来源没有可分析的 TCP 会话")}</div>
-            )}
+            {!sorted.length && <div className="empty">{t("无 TCP 会话")}</div>}
           </div>
         </div>
       )}
       <div className="analysis-actions">
-        <div className="tab-buttons">
-          {(kind === "tcp"
-            ? ["messages", "bytes", "events"]
-            : ["messages"]
-          ).map((v, i) => (
-            <button
-              className={"compact " + (tab === v ? "active" : "")}
-              onClick={() => {
-                setTab(v);
-                read.current.page = 0;
-              }}
-              key={v}
-            >
-              {t(["消息页", "流字节", "事件"][i])}
-            </button>
-          ))}
-        </div>
+        {kind === "tcp" && (
+          <div className="tab-buttons">
+            {["messages", "bytes", "events"].map((v, i) => (
+              <button
+                className={"compact " + (tab === v ? "active" : "")}
+                onClick={() => {
+                  if (tab === v) return;
+                  streamRequest.current++;
+                  setTab(v);
+                  read.current.page = 0;
+                  setStream(null);
+                  setStreamReadError("");
+                }}
+                key={v}
+              >
+                {t(["消息页", "流字节", "事件"][i])}
+              </button>
+            ))}
+          </div>
+        )}
         <span className="spacer" />
         {tab === "bytes" && (
           <select
             value={direction}
-            onChange={(e) => setDirection(Number(e.target.value))}
+            aria-label={t("流方向")}
+            onChange={(e) => {
+              streamRequest.current++;
+              read.current.page = 0;
+              setStreamReadError("");
+              setDirection(Number(e.target.value));
+            }}
           >
             <option value={0}>A → B</option>
             <option value={1}>B → A</option>
@@ -688,9 +790,7 @@ export function AnalysisPanel({
               disabled={
                 !info?.canLocate || !packet || !packets.includes(packet)
               }
-              title={
-                !info?.canLocate ? t("请切回分析绑定的来源后定位") : t("定位")
-              }
+              title={!info?.canLocate ? t("来源不同") : t("定位")}
               onClick={() => binding && onLocate(binding, packet)}
             >
               <Icon name="locate" />
@@ -754,9 +854,7 @@ export function AnalysisPanel({
                 );
               })}
             </div>
-            {!info?.messageTotal && (
-              <div className="empty">{t("选择报文或会话后开始分析。")}</div>
-            )}
+            {!info?.messageTotal && <div className="empty">{t("无消息")}</div>}
           </div>
           <Splitter
             onChange={(d) =>
@@ -776,8 +874,7 @@ export function AnalysisPanel({
               fields={actualFields}
               selected={field}
               onSelect={selectField}
-              help={help}
-              setHelp={setHelp}
+
               title="消息字段"
               onMenu={(e, f) =>
                 binding && selected && onMenu?.(e, f, binding, selected)
@@ -792,24 +889,47 @@ export function AnalysisPanel({
           </div>
         </div>
       )}
-      {tab === "bytes" && (
-        <Hex
-          page={bytes}
-          field={null}
-          onPage={(offset) => {
-            read.current.page = offset;
-            if (binding)
-              request<BytePage>("streamBytes", { binding, direction, offset })
-                .then(setBytes)
-                .catch(onError);
-          }}
-          title="流字节"
-        />
-      )}
+      {tab === "bytes" &&
+        (viewStreamPage?.total ? (
+          <Hex
+            page={viewStreamPage}
+            field={null}
+            onPage={(offset) => {
+              streamRequest.current++;
+              read.current.page = offset;
+              requestStreamPage((number) => number + 1);
+            }}
+            title="流字节"
+          />
+        ) : (
+          <div className="empty stream-empty" role="status">
+            {t(
+              viewStreamPage
+                ? "此方向无负载"
+                : streamReadError
+                  ? "读取流字节失败"
+                  : streamStateLabels[
+                      streamState === "ready"
+                        ? (streamResult?.availability.state ?? "ready")
+                        : streamState
+                    ],
+            )}
+            {(streamReadError ||
+              (streamState === "failed" && info?.streamAvailability.error)) && (
+              <span
+                title={t(
+                  streamReadError || info?.streamAvailability.error || "",
+                )}
+              >
+                {t(streamReadError || info?.streamAvailability.error || "")}
+              </span>
+            )}
+          </div>
+        ))}
       {tab === "events" && (
         <div className="event-list">
           {info?.stream?.directions.map((d, i) => (
-            <div className="help" key={i}>
+            <div className="event-summary" key={i}>
               <strong>{i ? "B → A" : "A → B"}</strong> · {d.uniqueBytes}{" "}
               {t("字节")} · {t("缺口")} {d.gaps} · {t("重传")}{" "}
               {d.duplicateSegments} · {t("冲突字节")} {d.conflictBytes}

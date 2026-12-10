@@ -7,13 +7,13 @@
   padding: 3px 10px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
-  font-size: 11px;
+  font-size: var(--pm-label-size);
   white-space: nowrap;
   overflow-x: auto;
   scrollbar-width: thin;
 }
 .overview-summary b {
-  font: 12px var(--font-mono);
+  font: var(--pm-data);
   color: var(--text);
 }
 .overview-summary > span {
@@ -34,7 +34,7 @@
 }
 .overview-summary button {
   height: 23px;
-  font-size: 10px;
+  font-size: var(--pm-label-size);
   max-width: 240px;
   text-overflow: ellipsis;
   overflow: hidden;
@@ -48,7 +48,7 @@
 .overview-tabs button {
   height: 23px;
   padding: 0 7px;
-  font-size: 10px;
+  font-size: var(--pm-label-size);
 }
 .timeline-editor.overview-editor {
   overflow: visible;
@@ -90,7 +90,7 @@
   white-space: nowrap;
   pointer-events: none;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--pm-label-size);
 }
 .traffic-chart-unit {
   margin-right: auto;
@@ -149,7 +149,7 @@
   position: absolute;
   bottom: 4px;
   right: 7px;
-  font: 10px var(--font-mono);
+  font: var(--pm-data);
   color: var(--text);
   background: var(--bar);
   padding: 2px 5px;
@@ -158,15 +158,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
-}
-.overview-direction-hint {
-  position: absolute;
-  left: 8px;
-  bottom: 5px;
-  font-size: 11px;
-  color: var(--muted);
-  pointer-events: none;
-  background: var(--surface);
 }
 .application-picker {
   width: 220px;
@@ -177,7 +168,7 @@
   padding-bottom: 5px;
   position: relative;
   z-index: 10;
-  font-size: 11px;
+  font-size: var(--pm-label-size);
   scrollbar-width: thin;
 }
 .application-picker-head {
@@ -194,12 +185,12 @@
 .application-picker-head > strong {
   flex: 1;
   font-weight: 600;
-  font-size: 11px;
+  font-size: var(--pm-label-size);
 }
 .application-picker-head button {
   height: 21px;
   padding: 0 4px;
-  font-size: 10px;
+  font-size: var(--pm-label-size);
 }
 .application-choice {
   display: flex;
@@ -218,7 +209,7 @@
   flex: 1;
 }
 .application-choice > output {
-  font: 10px var(--font-mono);
+  font: var(--pm-data);
   color: var(--muted);
 }
 .analysis-coverage {
@@ -226,13 +217,13 @@
   flex-direction: column;
   gap: 3px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--pm-label-size);
   padding: 5px 8px;
   border-top: 1px solid var(--border);
 }
 .application-picker > select {
   height: 25px;
-  font-size: 10px;
+  font-size: var(--pm-label-size);
   margin: 4px 8px;
   max-width: calc(100% - 16px);
 }
@@ -250,14 +241,14 @@
 }
 .overview-target > button {
   height: 23px;
-  font-size: 10px;
+  font-size: var(--pm-label-size);
   padding: 0 4px;
 }
 .application-picker > .overview-apply {
   margin: 3px 8px;
   width: calc(100% - 16px);
   height: 26px;
-  font-size: 11px;
+  font-size: var(--pm-label-size);
 }
 .picker-close {
   display: none;
@@ -276,7 +267,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--pm-label-size);
 }
 .overview-reference > div {
   display: flex;
@@ -287,7 +278,7 @@
   right: auto;
 }
 .timeline-controls .overview-extra {
-  font-size: 10px;
+  font-size: var(--pm-label-size);
   height: 23px;
   padding: 0 5px;
 }
@@ -314,14 +305,10 @@
   .overview-tabs button {
     padding: 0 5px;
   }
-  .overview-summary > span:nth-child(4),
-  .overview-summary > span:nth-child(5) {
-    display: none;
-  }
 }
 @container (max-width:650px) {
   .overview-tabs button {
-    font-size: 9px;
+    font-size: var(--pm-label-size);
     padding: 0 4px;
   }
   .timeline-head .timeline-live,
@@ -329,11 +316,11 @@
     display: none;
   }
   .overview-summary {
-    font-size: 10px;
+    font-size: var(--pm-label-size);
   }
   .overview-summary > button {
     max-width: 130px;
-    font-size: 9px;
+    font-size: var(--pm-label-size);
   }
 }
 
@@ -362,7 +349,7 @@
   cursor: pointer;
 }
 .only-app {
-  font-size: 10px;
+  font-size: var(--pm-label-size);
   height: 20px;
   opacity: 0;
 }

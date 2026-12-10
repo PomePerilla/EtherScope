@@ -18,11 +18,17 @@ describe("three-language catalog", () => {
     expect(translate("命令面板", "en")).toBe("Command palette");
     expect(translate("移动选区", "zh-TW")).toBe("移動選區");
   });
-  it("presents the legacy FCS value as a direct readout", () => {
+  it("normalizes legacy errors and keeps packet and analysis labels concise", () => {
+    expect(translate("Error: 应用字段无效，请重新选择", "en")).toBe(
+      "Invalid application field",
+    );
+    expect(translate("来源已重置，请重新分析", "zh-TW")).toBe("來源已重設");
     expect(translate("未捕获或无法确认，不作推断", "zh-CN")).toBe("未记录 FCS");
     expect(translate("未捕获或无法确认，不作推断", "en")).toBe(
       "FCS not recorded",
     );
     expect(translate("未捕获或无法确认，不作推断", "zh-TW")).toBe("未記錄 FCS");
+    expect(translate("示例", "en")).toBe("Examples");
+    expect(translate("快捷键", "zh-TW")).toBe("鍵盤快捷鍵");
   });
 });

@@ -57,6 +57,17 @@ pub async fn request(
     let diagnostic = state.gate;
     let shared = state.engine.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        if action == "searchPackets" {
+            let context = arg(&payload, "context")?;
+            let ids: Vec<String> = arg(&payload, "ids")?;
+            let ids = ids.iter().map(|id| id.parse()).collect::<Result<Vec<_>, _>>()
+                .map_err(|_| "Invalid packet ID")?;
+            let packets = shared.lock().map_err(|_| "Engine task failed")?
+                .search_packets(context, &ids).map_err(|e| e.to_string())?;
+            let hits = etherscope_engine::search::scan(arg(&payload, "query")?, &packets)
+                .map_err(|e| e.to_string())?;
+            return Ok(json!({"requestId":request_id,"result":{"context":context,"hits":hits}}));
+        }
         let mut engine = shared.lock().map_err(|_| "Engine task failed")?;
         let result: Result<Value, etherscope_core::Error> = (|| {
             Ok(match action.as_str() {
@@ -137,9 +148,11 @@ pub async fn request(
                     Value::Null
                 }
                 "open" => {
-                    engine.open_async(PathBuf::from(
-                        arg::<String>(&payload, "path").map_err(etherscope_core::Error::Invalid)?,
-                    ))?;
+                    let path = arg::<String>(&payload, "path").map_err(etherscope_core::Error::Invalid)?;
+                    let token = payload.get("token").and_then(Value::as_str)
+                        .filter(|value| !value.is_empty() && value.len() <= 128)
+                        .map_or_else(|| request_id.clone(), str::to_owned);
+                    engine.open_async(PathBuf::from(path), token)?;
                     Value::Null
                 }
                 "source" => {
@@ -192,6 +205,16 @@ pub async fn request(
                     Value::Null
                 }
                 "locate" => Value::from(engine.locate(
+                    arg(&payload, "context").map_err(etherscope_core::Error::Invalid)?,
+                    id(&payload, "id").map_err(etherscope_core::Error::Invalid)?,
+                )?),
+                "searchPacketIds" => {
+                    let context = arg(&payload, "context").map_err(etherscope_core::Error::Invalid)?;
+                    let selected = payload.get("selected").filter(|v| !v.is_null())
+                        .map(|_| id(&payload, "selected")).transpose().map_err(etherscope_core::Error::Invalid)?;
+                    json!(engine.search_packet_ids(context, selected)?.iter().map(u64::to_string).collect::<Vec<_>>())
+                }
+                "searchPosition" => json!(engine.search_position(
                     arg(&payload, "context").map_err(etherscope_core::Error::Invalid)?,
                     id(&payload, "id").map_err(etherscope_core::Error::Invalid)?,
                 )?),

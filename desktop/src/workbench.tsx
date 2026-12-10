@@ -16,10 +16,12 @@ import {
   TextInput,
   Theme,
   Tile,
-  Tag,
 } from "@carbon/react";
 import {
   Activity,
+  ChartBar,
+  RadioButtonChecked,
+  Stethoscope,
   Close,
   Column,
   DataTable,
@@ -42,11 +44,18 @@ import mark from "./assets/packet-meridian/mark-dark.svg";
 
 export const PRODUCT_NAME = "Packet Meridian";
 export const PREVIEW_VERSION = "3.0.0-preview.2";
-export type Destination = "capture" | "traffic" | "sessions";
+export type Destination = "capture" | "traffic" | "sessions" | "files";
+export type WorkbenchTool = "recording" | "statistics" | "diagnostics";
 export const destinations = [
   { id: "capture", label: "捕获", icon: DataTable },
   { id: "traffic", label: "流量", icon: Activity },
   { id: "sessions", label: "会话", icon: Network_3 },
+  { id: "files", label: "文件", icon: FolderOpen },
+] as const;
+const tools = [
+  { id: "recording", label: "录制", icon: RadioButtonChecked },
+  { id: "statistics", label: "统计", icon: ChartBar },
+  { id: "diagnostics", label: "诊断", icon: Stethoscope },
 ] as const;
 
 type Action = { run: () => void; disabled?: boolean };
@@ -55,6 +64,7 @@ type MenuTrigger = (event: MouseEvent<HTMLButtonElement>) => void;
 export function MeridianShell({
   destination,
   onNavigate,
+  onTool,
   minimize,
   maximize,
   close,
@@ -63,6 +73,7 @@ export function MeridianShell({
 }: {
   destination: Destination;
   onNavigate: (destination: Destination) => void;
+  onTool: (tool: WorkbenchTool, launcher: HTMLElement) => void;
   minimize: () => void;
   maximize: () => void;
   close: () => void;
@@ -135,7 +146,7 @@ export function MeridianShell({
               <Settings size={20} />
             </HeaderGlobalAction>
             <HeaderGlobalAction
-              aria-label={t("帮助")}
+              aria-label={t("快捷键")}
               tooltipAlignment="end"
               onClick={() => onGlobal("help")}
             >
@@ -180,6 +191,7 @@ export function MeridianShell({
           id="product-nav"
           aria-label={t("工作区")}
           expanded={wide || expanded}
+          inert={!wide && !expanded}
           isPersistent={wide}
           isChildOfHeader={false}
           className="pm-side-nav"
@@ -188,6 +200,9 @@ export function MeridianShell({
           }}
         >
           <SideNavItems>
+            <li className="pm-nav-label" role="presentation">
+              {t("工作区")}
+            </li>
             {destinations.map((item) => (
               <SideNavLink
                 key={item.id}
@@ -198,6 +213,29 @@ export function MeridianShell({
                 onClick={(event) => {
                   event.preventDefault();
                   selectPage(item.id);
+                }}
+              >
+                {t(item.label)}
+              </SideNavLink>
+            ))}
+            <li className="pm-nav-label pm-nav-tools" role="presentation">
+              {t("工具")}
+            </li>
+            {tools.map((item) => (
+              <SideNavLink
+                as="button"
+                type="button"
+                key={item.id}
+                data-tool={item.id}
+                aria-haspopup="dialog"
+                renderIcon={item.icon}
+                onClick={(event) => {
+                  const launcher = wide
+                    ? event.currentTarget
+                    : (document.querySelector<HTMLElement>(".pm-menu-toggle") ??
+                      event.currentTarget);
+                  setExpanded(false);
+                  onTool(item.id, launcher);
                 }}
               >
                 {t(item.label)}
@@ -338,20 +376,16 @@ export function CaptureToolbar({
 }
 
 export function PacketTableActions({
-  count,
   filterOpen,
   onFilter,
-  onClear,
   onFind,
   onColumns,
   onExport,
   onMore,
   canExport,
 }: {
-  count: number;
   filterOpen: boolean;
   onFilter: () => void;
-  onClear: () => void;
   onFind: () => void;
   onColumns: MenuTrigger;
   onExport: MenuTrigger;
@@ -361,16 +395,6 @@ export function PacketTableActions({
   const t = useT();
   return (
     <div className="pm-table-actions" role="group" aria-label={t("报文表操作")}>
-      {count > 0 && (
-        <>
-          <Tag size="sm" type="blue">
-            {t("生效筛选")} {count}
-          </Tag>
-          <Button kind="ghost" size="sm" onClick={onClear}>
-            {t("清空筛选")}
-          </Button>
-        </>
-      )}
       <Button
         kind="ghost"
         size="sm"
@@ -426,14 +450,16 @@ export function FilterEditor({
   onChange,
   onApply,
   onClose,
-  onHelp,
+  onExamples,
+  examplesOpen,
 }: {
   applied: DisplayFilter | null;
   draft: DisplayFilter;
   onChange: (value: DisplayFilter) => void;
   onApply: () => void;
   onClose: () => void;
-  onHelp: () => void;
+  onExamples: () => void;
+  examplesOpen: boolean;
 }) {
   const t = useT();
   const address = (
@@ -558,12 +584,13 @@ export function FilterEditor({
             <Button
               kind="ghost"
               size="sm"
-              hasIconOnly
-              renderIcon={Help}
               type="button"
-              iconDescription={t("表达式帮助")}
-              onClick={onHelp}
-            />
+              aria-expanded={examplesOpen}
+              aria-controls="expression-examples"
+              onClick={onExamples}
+            >
+              {t("示例")}
+            </Button>
           </div>
         </div>
         <div className="pm-filter-actions">
@@ -632,14 +659,44 @@ export function WorkbenchStatus({
       )}
       {recording?.active && (
         <span className="record-dot">
-          ● {t("录制")} {recording.packets}
+          ● {t("录制")} · {t("已写入")} {recording.packets}
+        </span>
+      )}
+      {recording?.filtered && (
+        <span className="recording-counts">
+          {!recording.active && (
+            <span>
+              {t("已写入")} {recording.packets}
+            </span>
+          )}
+          <span>
+            {t("待判定")} {recording.filtered.pending}
+          </span>
+          <span>
+            {t("未判定")} {recording.filtered.undetermined}
+          </span>
+          {recording.filtered.evicted > 0 && (
+            <span className="status-warning">
+              {t("缓存淘汰")} {recording.filtered.evicted}
+            </span>
+          )}
+        </span>
+      )}
+      {!!recording?.queueDropped && (
+        <span className="status-warning">
+          {t("录制队列丢弃")} {recording.queueDropped}
+        </span>
+      )}
+      {recording?.error && !recording.queueDropped && (
+        <span className="status-warning" title={t(recording.error)}>
+          {t("写盘失败")}
         </span>
       )}
       {recording?.stopping && !recording.active && (
         <span>{t("录制收尾中")}</span>
       )}
       <span className="spacer" />
-      <span className="status-notice" title={notice} role="status">
+      <span className="status-notice" title={notice || undefined} role="status">
         {notice}
       </span>
       <span

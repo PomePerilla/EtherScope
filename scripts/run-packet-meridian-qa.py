@@ -29,6 +29,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--default-gpu", action="store_true")
     parser.add_argument("--preview", type=Path, default=Path("output/preview/3.0.0-preview.2-packet-meridian"))
     args = parser.parse_args()
     output = args.output.resolve()
@@ -39,10 +40,13 @@ def main():
                ETHERSCOPE_GATE_EVIDENCE=str(output))
     port = 9250
     if not args.smoke:
-        env["ETHERSCOPE_WEBVIEW_ARGS"] = (
+        webview_options = (
+            "" if args.default_gpu else
             "--disable-gpu --disable-gpu-compositing --process-per-site --renderer-process-limit=1 "
             "--enable-low-end-device-mode --js-flags=--optimize-for-size "
-            f"--remote-debugging-address=127.0.0.1 --remote-debugging-port={port}"
+        )
+        env["ETHERSCOPE_WEBVIEW_ARGS"] = (
+            f"{webview_options}--remote-debugging-address=127.0.0.1 --remote-debugging-port={port}"
         )
     exe = preview / "Packet-Meridian.exe"
     command = [exe, "--open", preview / "samples/overview-local-traffic.pcap"] if args.smoke else [exe, "--ui-test"]

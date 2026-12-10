@@ -48,7 +48,13 @@ start "" "%~dp0Packet-Meridian.exe" --open "%~dp0samples\overview-local-traffic.
 
 「捕获」提供网卡选择、报文列表、筛选、字段与字节，并可导出 PCAP 或 PCAPNG。「流量」默认在同一时间尺下显示汇总波形和协议轨道；汇总支持折线、面积和柱状，指定本地参照 192.0.2.1 后可区分上下行。触摸板双指横滑可平移，捏合可在指针位置缩放。也可按住 Shift 拖动或使用底部全程导航条。点击「查看对应报文」返回捕获页。「会话」支持 TCP 重组与应用分析，可在独立窗口中打开。
 
-如需采用上一版偏好，在「设置 → 导入旧版设置」中选择 preferences.json 或旧版 INI。快捷键说明位于「帮助」。
+在捕获页按 Ctrl+F 搜索摘要、协议字段或原始字节。字节支持 UTF-8 和十六进制。Enter 开始，F3 和 Shift+F3 在结果之间移动，Esc 关闭。
+
+从左栏「工具 → 录制」启用滚动录制。选择「仅录制匹配报文」时，启动捕获会固定当时已应用的显示筛选。录制结果以 PCAPNG 保存。
+
+左栏「文件」集中提供最近打开和当前录制目录。进入 TCP 会话的「流字节」后，重组完成会自动显示对应方向的数据。
+
+「设置 → 导入旧版设置」支持 preferences.json 和 INI。从标题栏打开「快捷键」。
 
 '@ | Set-Content -LiteralPath (Join-Path $previewDirectory 'README.md') -Encoding utf8
 $previewZip=Join-Path (Split-Path -Parent $previewDirectory) $ArchiveName

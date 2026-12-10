@@ -14,26 +14,16 @@ export const messages: string[][] = [
   ["打开导航", "Open navigation", "開啟導覽"],
   ["关闭导航", "Close navigation", "關閉導覽"],
   ["报文表操作", "Packet table actions", "封包表格操作"],
-  ["生效筛选", "Active filters", "使用中的篩選"],
+
   ["列设置", "Configure columns", "設定欄位"],
   ["报文详情", "Packet details", "封包詳細資料"],
   ["恢复已应用条件", "Restore applied filters", "還原已套用的篩選"],
   ["全部类型", "All types", "所有類型"],
   ["查看对应报文", "Inspect packets", "檢視對應封包"],
   ["在会话页打开", "Open in Sessions", "在工作階段頁開啟"],
-  [
-    "选择来源后查看会话",
-    "Choose a capture source to view sessions",
-    "選擇擷取來源以檢視工作階段",
-  ],
-  ["转到捕获", "Go to Capture", "前往擷取"],
-  ["网络报文分析", "Network packet analysis", "網路封包分析"],
+
   ["保存为 PCAPNG", "Save as PCAPNG", "另存為 PCAPNG"],
-  [
-    "打开文件或选择网卡开始捕获。选中报文可查看字段和原始字节。",
-    "Open a capture file or select an interface to start capturing. Select a packet to inspect fields and bytes.",
-    "開啟擷取檔案或選擇網路介面以開始擷取。選取封包以檢視欄位與原始位元組。",
-  ],
+
   ["工作区", "Workspace", "工作區"],
   ["报文", "Packets", "封包"],
   ["捕获与文件", "Capture and files", "擷取與檔案"],
@@ -45,11 +35,7 @@ export const messages: string[][] = [
   ["显示报文页时间轴", "Show timeline in Packets", "顯示封包頁時間軸"],
   ["隐藏报文页时间轴", "Hide timeline in Packets", "隱藏封包頁時間軸"],
   ["录制收尾中", "Finishing recording", "正在完成錄製"],
-  [
-    "应用选择来源已过期，请重新选择",
-    "Selection source expired. Select again.",
-    "選取來源已過期，請重新選取",
-  ],
+
   ["仅选此项", "Select only", "只選這項"],
   ["仅选", "Only", "只選"],
   ["未识别", "Unrecognized", "未識別"],
@@ -84,11 +70,7 @@ export const messages: string[][] = [
   ["方向视图", "Direction view", "方向檢視"],
   ["合计", "Total", "合計"],
   ["当前范围", "Current scope", "目前範圍"],
-  [
-    "选择本地主机以显示上下行",
-    "Choose a local host to see traffic direction",
-    "選擇本機主機以顯示上下行",
-  ],
+
   ["运行时间", "Runtime", "執行時間"],
   ["运行性能", "Performance", "執行效能"],
   ["等待采样", "Awaiting sample", "等候取樣"],
@@ -108,17 +90,9 @@ export const messages: string[][] = [
   ["全部应用字段", "All application fields", "全部應用欄位"],
   ["应用到报文列表", "Apply to packet list", "套用至封包清單"],
   ["本地 IP 或 MAC", "Local IP or MAC", "本機 IP 或 MAC"],
-  [
-    "用逗号分隔本地地址",
-    "Separate local addresses with commas",
-    "以逗號分隔本機位址",
-  ],
+
   ["指定本地主机", "Custom local host", "指定本機主機"],
-  [
-    "该时间段仅保留统计，可打开录制文件查看报文",
-    "Historical totals are available. Open a recording to inspect packets.",
-    "此時段保有統計，可開啟錄製檔案檢視封包",
-  ],
+
   [
     "此范围内没有可定位的报文",
     "No packet to locate in this range",
@@ -144,54 +118,18 @@ export const messages: string[][] = [
   ["打开录制文件", "Open recording", "開啟錄製檔"],
   ["保存总览记录", "Save overview record", "儲存總覽紀錄"],
   ["保存总览", "Save overview", "儲存總覽"],
-  [
-    "应用选择无效，请重新选择",
-    "Invalid application selection. Select again.",
-    "應用選取無效，請重新選取",
-  ],
-  [
-    "应用字段无效，请重新选择",
-    "Invalid application field. Select again.",
-    "應用欄位無效，請重新選取",
-  ],
-  [
-    "分析目标无效，请重新选择",
-    "Invalid analysis target. Select again.",
-    "分析目標無效，請重新選取",
-  ],
-  [
-    "正在导出，请稍后重试",
-    "Export in progress. Retry when it finishes.",
-    "正在匯出，請稍後再試",
-  ],
+
   [
     "总览记录超出预算",
     "Overview record exceeds the export budget",
     "總覽紀錄超過容量上限",
   ],
-  [
-    "应用选择来源不同，请切回分析来源",
-    "Switch back to the source used for this selection",
-    "請切回此選取所屬的分析來源",
-  ],
-  [
-    "分析选择已过期，请重新选择",
-    "Analysis selection expired. Select again.",
-    "分析選取已過期，請重新選取",
-  ],
+
   ["会话编号无效", "Invalid session ID", "工作階段編號無效"],
-  [
-    "分析报文已覆盖，请打开录制文件查看",
-    "Packets were overwritten. Open the recording.",
-    "分析封包已覆寫，請開啟錄製檔",
-  ],
+
   ["总览范围无效", "Invalid overview range", "總覽範圍無效"],
   ["时间选区无效", "Invalid time range", "時間選區無效"],
-  [
-    "正在重建上下行统计，请稍后重试",
-    "Rebuilding direction counts. Try again shortly.",
-    "正在重建上下行統計，請稍後再試",
-  ],
+
   ["总览重建已取消", "Overview rebuild canceled", "總覽重建已取消"],
   [
     "本地主机地址数量超出限制",
@@ -201,7 +139,7 @@ export const messages: string[][] = [
   ["本地主机 IP 地址无效", "Invalid local IP address", "本機 IP 位址無效"],
   ["本地主机 MAC 地址无效", "Invalid local MAC address", "本機 MAC 位址無效"],
   ["在总览中查看", "View in overview", "在總覽中檢視"],
-  ["切回分析来源查看", "Switch to the analysis source", "切回分析來源檢視"],
+
   ["按此会话选择", "Select session packets", "選取此工作階段"],
   ["应用选择", "App selection", "應用選取"],
   ["开始", "Start", "開始"],
@@ -213,6 +151,30 @@ export const messages: string[][] = [
   ["工作区", "Workspace", "工作區"],
   ["实时", "Live", "即時"],
   ["文件", "File", "檔案"],
+  ["工具", "Tools", "工具"],
+  ["打开抓包", "Open capture", "開啟擷取檔"],
+  ["最近打开", "Recent captures", "最近開啟"],
+  ["暂无打开记录", "No recent captures", "尚無開啟記錄"],
+  ["录制目录", "Recording folder", "錄製資料夾"],
+  ["刷新录制目录", "Refresh recording folder", "重新整理錄製資料夾"],
+  ["设置录制目录", "Set recording folder", "設定錄製資料夾"],
+  ["暂无录制文件", "No recording files", "尚無錄製檔案"],
+  [
+    "录制目录无法读取",
+    "Recording folder could not be read",
+    "無法讀取錄製資料夾",
+  ],
+  ["移除打开记录", "Remove from recent captures", "從最近開啟移除"],
+  ["正在读取文件", "Loading files", "正在讀取檔案"],
+  ["选择 TCP 会话", "Select a TCP session", "選擇 TCP 工作階段"],
+  ["正在重组 TCP 流", "Reassembling TCP stream", "正在重組 TCP 串流"],
+  ["正在读取流字节", "Loading stream bytes", "正在讀取串流位元組"],
+  ["会话已不在缓存中", "Session is outside the cache", "工作階段已移出快取"],
+  ["分析来源已变更", "Analysis source has changed", "分析來源已變更"],
+  ["TCP 流重组失败", "TCP stream reassembly failed", "TCP 串流重組失敗"],
+  ["读取流字节失败", "Stream bytes could not be read", "無法讀取串流位元組"],
+  ["流方向", "Stream direction", "串流方向"],
+  ["此方向无负载", "No payload in this direction", "此方向無承載資料"],
   ["刷新接口", "Refresh interfaces", "重新整理介面"],
   ["选择网卡", "Select an interface", "選擇網路卡"],
   ["捕获设置", "Capture settings", "擷取設定"],
@@ -226,7 +188,7 @@ export const messages: string[][] = [
   ["外观", "Appearance", "外觀"],
   ["TCP 会话", "TCP sessions", "TCP 工作階段"],
   ["应用分析", "Application analysis", "應用程式分析"],
-  ["尚未选择报文", "Select a packet first", "請先選取封包"],
+  ["尚未选择报文", "No packet selected", "未選取封包"],
   ["分析当前来源", "Analyze current source", "分析目前來源"],
   ["分析当前报文", "Analyze current packet", "分析目前封包"],
   ["来源", "Source", "來源"],
@@ -258,7 +220,7 @@ export const messages: string[][] = [
   ["字段", "Fields", "欄位"],
   ["原始字节", "Raw bytes", "原始位元組"],
   ["字节", "bytes", "位元組"],
-  ["字段说明", "Field help", "欄位說明"],
+
   ["复制当前单元格", "Copy cell", "複製目前儲存格"],
   ["复制整行", "Copy row", "複製整列"],
   ["复制值", "Copy value", "複製值"],
@@ -270,16 +232,7 @@ export const messages: string[][] = [
   ["等待数据包", "Waiting for packets", "等待封包"],
   ["没有可用网卡", "No capture interfaces", "沒有可用網路卡"],
   ["筛选结果为空", "No packets match the filter", "沒有符合篩選的封包"],
-  [
-    "选择数据包查看字段",
-    "Select a packet to view fields",
-    "選取封包以檢視欄位",
-  ],
-  [
-    "选择数据包查看原始字节",
-    "Select a packet to view raw bytes",
-    "選取封包以檢視原始位元組",
-  ],
+
   ["调整筛选", "Adjust filters", "調整篩選"],
   ["打开文件", "Open a file", "開啟檔案"],
   ["启动中", "Starting", "啟動中"],
@@ -303,59 +256,11 @@ export const messages: string[][] = [
   ["缺少密钥", "Missing keys", "缺少金鑰"],
   ["不支持", "Unsupported", "不支援"],
   ["认证失败", "Authentication failed", "驗證失敗"],
-  [
-    "选择报文或会话后开始分析。",
-    "Select a packet or session to analyze.",
-    "選取封包或工作階段以開始分析。",
-  ],
-  [
-    "解析完成，可查看消息字段和字节。",
-    "Parsing is complete. View message fields and bytes.",
-    "解析完成，可檢視訊息欄位與位元組。",
-  ],
-  [
-    "消息数据尚不完整，可检查流缺口或继续捕获。",
-    "Message data is incomplete. Check stream gaps or continue capturing.",
-    "訊息資料尚未完整，可檢查串流缺口或繼續擷取。",
-  ],
-  [
-    "分析已达到资源预算，可缩小范围后重新分析。",
-    "The analysis budget was reached. Narrow the scope and analyze again.",
-    "分析已達資源預算，可縮小範圍後重新分析。",
-  ],
-  [
-    "导入匹配的 TLS 密钥日志后重新分析。",
-    "Import the matching TLS key log and analyze again.",
-    "匯入相符的 TLS 金鑰記錄後重新分析。",
-  ],
-  [
-    "当前协议或加密套件尚未支持，可查看原始字段和字节。",
-    "This protocol or cipher suite is unsupported. View raw fields and bytes.",
-    "目前尚未支援此通訊協定或加密套件，可檢視原始欄位與位元組。",
-  ],
-  [
-    "解密认证失败，请检查密钥匹配和流完整性。",
-    "Decryption authentication failed. Check the keys and stream completeness.",
-    "解密驗證失敗，請檢查金鑰是否相符與串流完整性。",
-  ],
+
   ["消息", "Messages", "訊息"],
   ["消息字段", "Message fields", "訊息欄位"],
   ["消息字节", "Message bytes", "訊息位元組"],
-  [
-    "当前结果中已无所选消息，请重新选择",
-    "The selected message is no longer in the current result; select again",
-    "目前結果中已無所選訊息，請重新選取",
-  ],
-  [
-    "来源已重置，请重新分析",
-    "The source was reset. Analyze again.",
-    "來源已重設，請重新分析",
-  ],
-  [
-    "请切回分析绑定的来源后定位",
-    "Switch back to the bound source to locate",
-    "請切回分析綁定的來源後定位",
-  ],
+
   ["独立窗口", "Float in a window", "獨立視窗"],
   ["右侧停靠", "Dock on the right", "停駐於右側"],
   ["底部停靠", "Dock at the bottom", "停駐於底部"],
@@ -377,24 +282,55 @@ export const messages: string[][] = [
   ["上一页", "Previous page", "上一頁"],
   ["下一页", "Next page", "下一頁"],
   ["查找", "Find", "尋找"],
+  ["任意", "Either direction", "任一方向"],
+  ["请选择报文", "Select a packet", "請選擇封包"],
+  [
+    "Packet is hidden by the display filter",
+    "Packet is hidden by the display filter",
+    "封包已被顯示篩選隱藏",
+  ],
+  ["搜索内容", "Search in", "搜尋內容"],
+  ["搜索范围", "Search scope", "搜尋範圍"],
+  ["协议字段", "Protocol fields", "通訊協定欄位"],
+  ["当前显示报文", "Displayed packets", "目前顯示的封包"],
+  ["所选报文", "Selected packet", "所選封包"],
+  ["字节编码", "Byte encoding", "位元組編碼"],
+  ["上一个命中", "Previous match", "上一個相符項目"],
+  ["下一个命中", "Next match", "下一個相符項目"],
+  ["重新搜索", "Search again", "重新搜尋"],
+  ["搜索中", "Searching", "搜尋中"],
+  ["搜索结果", "Search results", "搜尋結果"],
+  ["已达到搜索结果上限", "Search result limit reached", "已達搜尋結果上限"],
+  ["报文已淘汰", "Packet evicted", "封包已淘汰"],
+  [
+    "请输入完整的十六进制字节",
+    "Enter complete hexadecimal bytes",
+    "請輸入完整的十六進位位元組",
+  ],
+  [
+    "Enter 1–4096 bytes of search text",
+    "Enter 1–4096 bytes of search text",
+    "請輸入 1 至 4096 位元組的搜尋文字",
+  ],
+  ["录制范围", "Recording scope", "錄製範圍"],
+  ["全部捕获报文", "All captured packets", "所有擷取的封包"],
+  ["仅录制匹配报文", "Record matching packets only", "僅錄製相符的封包"],
+  ["录制筛选快照", "Recording filter snapshot", "錄製篩選快照"],
+  ["当前已应用的筛选", "Applied display filters", "目前套用的顯示篩選"],
+  ["已写入", "Written", "已寫入"],
+  ["待判定", "Pending", "待判定"],
+  ["未判定", "Undetermined", "未判定"],
+  ["缓存淘汰", "Cache evictions", "快取淘汰"],
+  ["录制队列丢弃", "Recording queue drops", "錄製佇列丟棄"],
+  ["写盘失败", "Disk write failed", "磁碟寫入失敗"],
+  [
+    "请移除报文、会话或消息定位条件后再开始录制",
+    "Remove packet, conversation or message references before recording",
+    "請移除封包、連線或訊息定位條件後再開始錄製",
+  ],
   ["查找下一个", "Find next", "尋找下一個"],
   ["未找到匹配报文", "No matching packet", "找不到符合的封包"],
-  ["表达式帮助", "Expression help", "運算式說明"],
-  [
-    "点击示例填入草稿，按 Enter 应用。",
-    "Click an example to draft it, then press Enter to apply.",
-    "點選範例填入草稿，按 Enter 套用。",
-  ],
-  [
-    "显示表达式筛选已接收报文；BPF 决定网卡采集范围。",
-    "Display expressions filter received packets; BPF controls capture at the interface.",
-    "顯示運算式篩選已接收封包；BPF 決定網路卡擷取範圍。",
-  ],
-  [
-    "应用字段在分析完成前可能为未知。",
-    "Application fields may be unknown until analysis completes.",
-    "應用欄位在分析完成前可能為未知。",
-  ],
+
   ["统计", "Statistics", "統計"],
   ["诊断", "Diagnostics", "診斷"],
   ["录制", "Recording", "錄製"],
@@ -407,39 +343,17 @@ export const messages: string[][] = [
   ["仅保存显示报文", "Save displayed packets", "僅儲存顯示封包"],
   ["经典 PCAP", "Classic PCAP", "傳統 PCAP"],
   ["导入旧版设置", "Import legacy settings", "匯入舊版設定"],
-  [
-    "选择旧版 preferences.json 或 INI。导入的偏好保存到 Packet Meridian。",
-    "Choose a legacy preferences.json or INI file. Imported preferences are saved in Packet Meridian.",
-    "選擇舊版 preferences.json 或 INI。匯入的偏好會儲存到 Packet Meridian。",
-  ],
+
   ["保存设置", "Save settings", "儲存設定"],
   ["已保存", "Saved", "已儲存"],
   ["关闭", "Close", "關閉"],
   ["最小化", "Minimize", "最小化"],
   ["最大化或还原", "Maximize or restore", "最大化或還原"],
-  [
-    "当前操作目标已失效，请重新选择",
-    "The action target expired. Select it again.",
-    "目前操作目標已失效，請重新選取",
-  ],
-  [
-    "当前来源没有可分析的 TCP 会话",
-    "No TCP sessions in this source",
-    "目前來源沒有可分析的 TCP 工作階段",
-  ],
-  [
-    "首次打开可从开始捕获或打开文件进入。",
-    "Start capturing or open a capture file.",
-    "開始擷取或開啟擷取檔案。",
-  ],
+
   ["原始数据", "Raw data", "原始資料"],
   ["分析当前会话", "Analyze current session", "分析目前工作階段"],
   ["未选中字段", "No field selected", "尚未選取欄位"],
-  [
-    "选择字段查看用途和当前值。",
-    "Select a field to view its purpose and current value.",
-    "選取欄位以檢視用途與目前值。",
-  ],
+
   ["范围", "Range", "範圍"],
   ["磁盘预算 MiB", "Disk budget MiB", "磁碟預算 MiB"],
   ["每文件秒数", "Seconds per file", "每檔案秒數"],
@@ -503,6 +417,11 @@ export const messages: string[][] = [
     "History includes complete buckets at the edges",
     "邊界統計包含完整的歷史區間",
   ],
+  ["正在更新视图", "Updating view", "正在更新檢視"],
+  ["时间轴操作", "Timeline actions", "時間軸操作"],
+  ["其他方向计数", "Other direction counts", "其他方向計數"],
+  ["关闭循环", "Turn off loop", "關閉循環"],
+  ["未选择应用", "No applications selected", "未選擇應用程式"],
   ["缓存范围", "Retained range", "快取範圍"],
   ["无时间戳", "Untimed", "無時間戳記"],
   ["滚轮缩放", "Wheel zoom", "滾輪縮放"],
@@ -511,29 +430,87 @@ export const messages: string[][] = [
   ["时间选区", "Time range", "時間選區"],
   ["其他", "Other", "其他"],
   ["移动选区", "Move work area", "移動選區"],
-  [
-    "捕获或打开文件以浏览时间轴",
-    "Capture or open a file to explore the timeline",
-    "擷取或開啟檔案以瀏覽時間軸",
-  ],
+
   [
     "显示筛选中没有带时间戳的报文",
     "No timed packet matches the display filter",
     "沒有符合顯示篩選的帶時間戳記封包",
   ],
+  ["快捷键", "Keyboard shortcuts", "鍵盤快捷鍵"],
+  ["示例", "Examples", "範例"],
+  ["无字段", "No fields", "無欄位"],
+  ["无字节", "No bytes", "無位元組"],
+  ["无会话", "No sessions", "無工作階段"],
+  ["无 TCP 会话", "No TCP sessions", "無 TCP 工作階段"],
+  ["捕获中途", "Midstream", "擷取中途"],
+  ["握手中", "Handshake", "交握中"],
+  ["已建立", "Established", "已建立"],
+  ["关闭中", "Closing", "關閉中"],
+  ["已关闭", "Closed", "已關閉"],
+  ["已重置", "Reset", "已重設"],
+  ["无消息", "No messages", "無訊息"],
+  ["无流量数据", "No traffic data", "無流量資料"],
+  ["捕获筛选（BPF）", "Capture filter (BPF)", "擷取篩選（BPF）"],
+  ["应用选择无效", "Invalid application selection", "應用選取無效"],
+  ["应用字段无效", "Invalid application field", "應用欄位無效"],
+  ["分析目标无效", "Invalid analysis target", "分析目標無效"],
+  ["来源不同", "Source mismatch", "來源不同"],
+  ["应用选择已失效", "Application selection expired", "應用選取已失效"],
+  ["原始报文已覆盖", "Raw packets overwritten", "原始封包已覆寫"],
+  ["重建上下行统计中", "Rebuilding direction counts", "正在重建上下行統計"],
+  ["所选消息已失效", "Message no longer available", "所選訊息已失效"],
+  ["来源已重置", "Source reset", "來源已重設"],
+  ["操作目标已失效", "Action target expired", "操作目標已失效"],
+  [
+    "PCAP 链路类型不支持",
+    "Unsupported PCAP link type",
+    "不支援的 PCAP 鏈路類型",
+  ],
+  [
+    "PCAP 的 FCS 元信息不受支持",
+    "Unsupported PCAP FCS metadata",
+    "不支援的 PCAP FCS 中繼資料",
+  ],
+  ["未记录 FCS", "FCS not recorded", "未記錄 FCS"],
+  ["分析目标已更改", "Analysis target changed", "分析目標已變更"],
+  ["消息标识重复", "Duplicate message identity", "訊息識別碼重複"],
 ];
 const catalog = new Map<string, string[]>();
 for (const row of [...legacy, ...messages])
   for (const item of row) catalog.set(item, row);
+// Backend messages from older previews remain valid lookup keys.
+const backendAliases = new Map<string, string>([
+  ["应用选择无效，请重新选择", "应用选择无效"],
+  ["应用字段无效，请重新选择", "应用字段无效"],
+  ["分析目标无效，请重新选择", "分析目标无效"],
+  ["正在导出，请稍后重试", "导出中"],
+  ["应用选择来源不同，请切回分析来源", "来源不同"],
+  ["请切回分析绑定的来源后定位", "来源不同"],
+  ["Source differs; switch back to the bound source", "来源不同"],
+  ["切回分析来源查看", "来源不同"],
+  ["分析选择已过期，请重新选择", "应用选择已失效"],
+  ["应用选择来源已过期，请重新选择", "应用选择已失效"],
+  ["分析报文已覆盖，请打开录制文件查看", "原始报文已覆盖"],
+  ["正在重建上下行统计，请稍后重试", "重建上下行统计中"],
+  ["当前结果中已无所选消息，请重新选择", "所选消息已失效"],
+  [
+    "The selected message is no longer in the current result; select again",
+    "所选消息已失效",
+  ],
+  ["来源已重置，请重新分析", "来源已重置"],
+  ["当前操作目标已失效，请重新选择", "操作目标已失效"],
+  ["该 PCAP 不是 Ethernet 链路，不能作为以太网帧解析", "PCAP 链路类型不支持"],
+  ["不能作为以太网帧解析", "PCAP 链路类型不支持"],
+  ["暂不支持声明了 FCS 元信息的 PCAP，请先转换", "PCAP 的 FCS 元信息不受支持"],
+  ["未捕获或无法确认，不作推断", "未记录 FCS"],
+  ["未捕获或无法确认", "未记录 FCS"],
+  ["View binding changed; select again", "分析目标已更改"],
+  ["Message identity is ambiguous; select again", "消息标识重复"],
+]);
 export function translate(text: string, language: Language): string {
-  if (text === "未捕获或无法确认，不作推断")
-    return language === "en"
-      ? "FCS not recorded"
-      : language === "zh-TW"
-        ? "未記錄 FCS"
-        : "未记录 FCS";
-  const row = catalog.get(text);
-  return row?.[language === "en" ? 1 : language === "zh-TW" ? 2 : 0] ?? text;
+  const key = text.startsWith("Error: ") ? text.slice(7) : text;
+  const row = catalog.get(backendAliases.get(key) ?? key);
+  return row?.[language === "en" ? 1 : language === "zh-TW" ? 2 : 0] ?? key;
 }
 export function useT() {
   const lang = useContext(LanguageContext);

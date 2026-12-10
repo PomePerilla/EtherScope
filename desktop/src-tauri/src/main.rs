@@ -2,6 +2,7 @@
 use etherscope_core::SourceContext;
 use etherscope_engine::{BytePage, Engine, PacketDetails, PacketPage, ViewInfo};
 mod api;
+mod capture_library;
 mod performance;
 mod settings;
 use std::{
@@ -18,6 +19,7 @@ const LOW_MEMORY_BROWSER_ARGS: &str =
 struct AppState {
     engine: Arc<Mutex<Engine>>,
     settings: Mutex<settings::Store>,
+    recent_captures: Arc<Mutex<capture_library::RecentCaptures>>,
     subscribers: Mutex<BTreeMap<String, Subscriber>>,
     presentations: Mutex<BTreeMap<String, (etherscope_engine::Binding, serde_json::Value)>>,
     stopping: Arc<AtomicBool>,
@@ -307,6 +309,11 @@ async fn focus_overview(
     Ok(())
 }
 #[tauri::command]
+fn metrics_mode(state: State<AppState>) -> bool {
+    state.gate
+}
+
+#[tauri::command]
 fn gate_metrics(
     state: State<AppState>,
     window: tauri::WebviewWindow,
@@ -367,6 +374,13 @@ fn main() {
             }
         }
     }
+    let mut recent_captures =
+        capture_library::RecentCaptures::load(settings_dir.join("recent-captures.json"));
+    if let Some(path) = engine.take_opened_capture() {
+        if let Err(error) = recent_captures.remember(&path) {
+            eprintln!("{error}");
+        }
+    }
     if gate {
         let _ = engine.gate_replay();
     }
@@ -387,6 +401,7 @@ fn main() {
         .manage(AppState {
             engine: engine.clone(),
             settings: Mutex::new(preferences),
+            recent_captures: Arc::new(Mutex::new(recent_captures)),
             subscribers: Mutex::new(BTreeMap::new()),
             presentations: Mutex::new(BTreeMap::new()),
             stopping: stopping.clone(),
@@ -430,10 +445,10 @@ fn main() {
                     let mut last_notify = std::time::Instant::now();
                     let mut dirty = false;
                     while !stopping.load(Ordering::Acquire) {
-                        let update = {
+                        let (update, opened_capture) = {
                             let mut engine = engine.lock().unwrap_or_else(|e| e.into_inner());
                             dirty |= engine.pump();
-                            if dirty
+                            let update = if dirty
                                 && last_notify.elapsed() >= std::time::Duration::from_millis(150)
                             {
                                 last_notify = std::time::Instant::now();
@@ -441,8 +456,19 @@ fn main() {
                                 serde_json::to_value(engine.info()).ok()
                             } else {
                                 None
-                            }
+                            };
+                            (update, engine.take_opened_capture())
                         };
+                        if let Some(path) = opened_capture {
+                            let state = handle.state::<AppState>();
+                            let mut history = state
+                                .recent_captures
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner());
+                            if let Err(error) = history.remember(&path) {
+                                eprintln!("{error}");
+                            }
+                        }
                         if let Some(info) = update {
                             let state = handle.state::<AppState>();
                             let mut subs =
@@ -516,6 +542,7 @@ fn main() {
             packet_details,
             packet_bytes,
             open_analysis,
+            metrics_mode,
             gate_metrics,
             subscribe,
             ack_events,
@@ -528,6 +555,9 @@ fn main() {
             save_view_state,
             api::request,
             api::interfaces,
+            capture_library::recent_captures,
+            capture_library::forget_recent_capture,
+            capture_library::recording_directory,
             api::preferences,
             api::save_preferences,
             api::import_preferences,

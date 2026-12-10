@@ -1,4 +1,12 @@
-import { Button, ContentSwitcher, Switch } from "@carbon/react";
+import { motionDuration } from "./presentation";
+import {
+  Button,
+  ContentSwitcher,
+  OverflowMenu,
+  OverflowMenuItem,
+  Switch,
+  Tag,
+} from "@carbon/react";
 import { ArrowUpRight } from "@carbon/react/icons";
 import {
   memo,
@@ -8,11 +16,13 @@ import {
   useRef,
   useState,
 } from "react";
+import { paintChart } from "./chart-frame";
 import { choose, obsoleteSource, request } from "./api";
 import { Icon } from "./icons";
 import { useT } from "./i18n";
 import {
   ApplicationPicker,
+  applicationNames,
   OverviewSummary,
   TrafficPlot,
   trafficChartStyles,
@@ -34,6 +44,8 @@ import {
   spanNs,
   rulerPrecision,
   timelineBucket,
+  sameSpan,
+  overlapsSpan,
   type TimeSpan,
 } from "./timeline-model";
 import {
@@ -66,6 +78,15 @@ export function formatBytes(n: number) {
   return n + " B";
 }
 type View = TimeSpan;
+
+type Gesture = { viewport: View } | { apply: () => void };
+
+type PointerDrag = {
+  id: number;
+  node: HTMLElement;
+  gesture: (x: number) => Gesture;
+  finish?: (x: number) => void;
+};
 export const TimelinePanel = memo(function TimelinePanel({
   info,
   height,
@@ -74,6 +95,7 @@ export const TimelinePanel = memo(function TimelinePanel({
   onSeek,
   onFilter,
   onError,
+  onOpenCapture,
   theme,
   target,
   visible = true,
@@ -93,6 +115,7 @@ export const TimelinePanel = memo(function TimelinePanel({
     jump?: boolean,
   ) => void;
   onFilter: (filter: DisplayFilter, context?: SourceContext) => Promise<void>;
+  onOpenCapture?: () => void;
   onError: (e: unknown) => void;
   target?: OverviewTarget | null;
   visible?: boolean;
@@ -101,7 +124,7 @@ export const TimelinePanel = memo(function TimelinePanel({
   initialMode?: "overview" | "tracks";
 }) {
   const t = useT(),
-    [data, setData] = useState<TimelineData | null>(null),
+    [snapshot, setData] = useState<TimelineData | null>(null),
     [view, setView] = useState<View | null>(null),
     [work, setWork] = useState<View | null>(null),
     [playhead, setPlayhead] = useState<string | null>(null),
@@ -121,27 +144,35 @@ export const TimelinePanel = memo(function TimelinePanel({
     [directionView, setDirectionView] =
       useState<TrafficDirectionView>("overlay"),
     [performanceMetric, setPerformanceMetric] = useState("latency"),
-    [hint, setHint] = useState("");
+    [hint, setHint] = useState(""),
+    [loaded, setLoaded] = useState<{
+      selection: ApplicationSelection | null;
+      all: boolean;
+      mode: string;
+      performance: string;
+    } | null>(null);
+  const currentOptions = useRef({ mode, performanceMetric, width });
+  currentOptions.current = { mode, performanceMetric, width };
+  const key = info ? contextKey(info.context) : "";
+  const data =
+    snapshot && contextKey(snapshot.context) === key ? snapshot : null;
   const surface = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
+    backing = useRef<HTMLCanvasElement>(null),
     current = useRef(info),
     dataRef = useRef(data),
     viewRef = useRef(view),
     dragging = useRef(false),
     frame = useRef(0),
+    pendingGesture = useRef<Gesture | null>(null),
     destinationView = useRef<View | null>(null),
     viewportUpdate = useRef<(() => void) | null>(null),
     viewTimer = useRef(0),
-    panDrag = useRef<{
-      id: number;
-      x: number;
-      range: View;
-      width: number;
-    } | null>(null),
+    pointerDrag = useRef<PointerDrag | null>(null),
     ignoreChartClick = useRef(false),
     pending = useRef(false),
     seen = useRef(""),
-    drawn = useRef(0),
+    desiredUntil = useRef(0),
     requestVersion = useRef(0),
     workRef = useRef(work),
     seekBusy = useRef(false),
@@ -163,6 +194,8 @@ export const TimelinePanel = memo(function TimelinePanel({
       packetId?: string;
     } | null>(null),
     alive = useRef(true);
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
   const selectionRef = useRef(selection),
     showAllRef = useRef(showAll);
   selectionRef.current = selection;
@@ -170,23 +203,26 @@ export const TimelinePanel = memo(function TimelinePanel({
   current.current = info;
   dataRef.current = data;
   workRef.current = work;
-  const key = info ? contextKey(info.context) : "";
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
       nextSeek.current = null;
       cancelAnimationFrame(frame.current);
+      pendingGesture.current = null;
       window.clearTimeout(viewTimer.current);
     };
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     setData(null);
+    setLoaded(null);
+    desiredUntil.current = 0;
     cancelAnimationFrame(frame.current);
+    pendingGesture.current = null;
     window.clearTimeout(viewTimer.current);
     destinationView.current = null;
     viewRef.current = null;
-    panDrag.current = null;
+    releaseDrag();
     setView(null);
     setWork(null);
     setPlayhead(null);
@@ -222,7 +258,13 @@ export const TimelinePanel = memo(function TimelinePanel({
     let alive = true;
     const update = async () => {
       const state = current.current;
-      if (!state || pending.current) return;
+      if (
+        !state ||
+        pending.current ||
+        pendingGesture.current ||
+        performance.now() < desiredUntil.current
+      )
+        return;
       const viewport = viewRef.current;
       const app = selectionRef.current;
       const all = showAllRef.current;
@@ -251,6 +293,10 @@ export const TimelinePanel = memo(function TimelinePanel({
         version === requestVersion.current &&
         selectionRef.current === app &&
         showAllRef.current === all &&
+        sameSpan(viewport, gestureViewport() ?? viewRef.current) &&
+        currentOptions.current.mode === mode &&
+        currentOptions.current.performanceMetric === performanceMetric &&
+        currentOptions.current.width === width &&
         current.current !== null &&
         contextKey(state.context) === contextKey(current.current.context);
       try {
@@ -273,7 +319,13 @@ export const TimelinePanel = memo(function TimelinePanel({
           return;
         seen.current = queryKey;
         setData(result);
-        if (!dragging.current && !playing)
+        setLoaded({
+          selection: app,
+          all,
+          mode,
+          performance: performanceMetric,
+        });
+        if (!dragging.current && !playingRef.current)
           setPlayhead(
             (previous) => result.selectedNs ?? previous ?? result.firstNs,
           );
@@ -291,6 +343,8 @@ export const TimelinePanel = memo(function TimelinePanel({
         }
       } finally {
         pending.current = false;
+        // A debounce timer may have fired while this superseded request was busy.
+        if (!isCurrent()) viewportUpdate.current?.();
       }
     };
     viewportUpdate.current = () => void update();
@@ -301,12 +355,13 @@ export const TimelinePanel = memo(function TimelinePanel({
       viewportUpdate.current = null;
       clearInterval(timer);
     };
-  }, [key, width, collapsed, playing, mode, performanceMetric, visible]);
+  }, [key, width, collapsed, mode, performanceMetric, visible]);
   useLayoutEffect(() => {
     if (!surface.current) return;
-    const resize = new ResizeObserver((entries) =>
-      setWidth(Math.floor(entries[0].contentRect.width)),
-    );
+    const resize = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0)
+        setWidth(Math.floor(entry.contentRect.width));
+    });
     resize.observe(surface.current);
     return () => resize.disconnect();
   }, [collapsed]);
@@ -332,11 +387,49 @@ export const TimelinePanel = memo(function TimelinePanel({
     start: data?.viewStartNs ?? "0",
     end: data?.viewEndNs ?? "1",
   };
-  const activeRange = view ?? full ?? renderedRange;
+  const desiredRange = view ?? full ?? renderedRange;
+  const projected =
+    mode !== "performance" &&
+    data !== null &&
+    !sameSpan(desiredRange, renderedRange);
+  const staleControls =
+    loaded?.selection !== selection ||
+    loaded?.all !== showAll ||
+    loaded?.mode !== mode ||
+    (mode === "performance" && loaded?.performance !== performanceMetric);
+  const waiting = !!data && (projected || staleControls);
+  // Preview only the part of the previous result that can represent the whole
+  // prospective viewport and still has samples to draw.
+  const previousOverview = data?.overview;
+  const hasDirectionalTrace =
+    directionView !== "total" &&
+    !!(
+      previousOverview?.reference.addresses.length ||
+      previousOverview?.reference.macs.length
+    );
+  const oldBins = hasDirectionalTrace
+    ? previousOverview?.bins
+    : previousOverview?.background;
+  const reproject =
+    projected &&
+    !staleControls &&
+    BigInt(renderedRange.start) <= BigInt(desiredRange.start) &&
+    BigInt(desiredRange.end) <= BigInt(renderedRange.end) &&
+    oldBins?.some(
+      (bin) =>
+        (hasDirectionalTrace
+          ? bin.counts.directions
+              .slice(0, 2)
+              .some((count) => count.packets !== "0")
+          : bin.counts.packets !== "0") &&
+        overlapsSpan({ start: bin.startNs, end: bin.endNs }, desiredRange),
+    );
+  const activeRange = waiting && !reproject ? renderedRange : desiredRange;
+  const paintMode = waiting && loaded ? loaded.mode : mode;
   const first = activeRange.start,
     last = activeRange.end,
     origin = data?.firstNs ?? "0";
-  const requestedTicks = Math.max(2, Math.min(8, Math.floor(width / 100)));
+  const requestedTicks = Math.max(1, Math.min(8, Math.floor(width / 115)));
   const precision = rulerPrecision(activeRange, requestedTicks);
   const ticks = Math.min(
     requestedTicks,
@@ -355,23 +448,13 @@ export const TimelinePanel = memo(function TimelinePanel({
   const hasTime = Boolean(
     data && data.timedPackets !== "0" && mode !== "performance",
   );
-  const range = activeRange;
-  const scale =
-    spanNs(range) > 0n
-      ? Number(spanNs(renderedRange)) / Number(spanNs(range))
-      : 1;
-  const translate =
-    spanNs(range) > 0n
-      ? (100 * Number(BigInt(renderedRange.start) - BigInt(range.start))) /
-        Number(spanNs(range))
-      : 0;
-  // Project the last real sample range into the viewport while Rust rebuilds its bins.
-  const projected = mode !== "performance" && (scale !== 1 || translate !== 0);
-  const projection =
-    projected && scale > 0 && scale <= 8 && Math.abs(translate) <= 800
-      ? `translateX(${translate}%) scaleX(${scale})`
-      : undefined;
+  const range = desiredRange;
   const navigationReady = hasTime && full !== null && spanNs(full) > 0n;
+  const showNavigator =
+    paintMode !== "performance" &&
+    full !== null &&
+    data?.timedPackets !== "0" &&
+    spanNs(full) > 0n;
   const zoomRatio =
     full && spanNs(range) > 0n
       ? Math.max(0, Math.log2(Number(spanNs(full)) / Number(spanNs(range))))
@@ -382,7 +465,7 @@ export const TimelinePanel = memo(function TimelinePanel({
   const travel = full ? spanNs(full) - spanNs(range) : 0n;
   const panPosition =
     full && travel > 0n
-      ? Number(BigInt(first) - BigInt(full.start)) / Number(travel)
+      ? Number(BigInt(range.start) - BigInt(full.start)) / Number(travel)
       : 0;
   const playInRange =
     playhead !== null &&
@@ -407,15 +490,15 @@ export const TimelinePanel = memo(function TimelinePanel({
   const retainedLabel = retained
     ? `${t("缓存范围")} · ${relativeTime(retained.start, origin, precision)} – ${relativeTime(retained.end, origin, precision)}`
     : t("未保留带时间戳的报文");
-  const fraction = (ns: string) => timeFraction(ns, range);
-  const atFraction = (ratio: number) => timeAt(ratio, range);
+  const fraction = (ns: string) => timeFraction(ns, activeRange);
+  const atFraction = (ratio: number) => timeAt(ratio, activeRange);
   const coordinate = (x: number) => {
     const rect = surface.current?.getBoundingClientRect();
     return rect?.width
       ? Math.max(0, Math.min(1, (x - rect.left) / rect.width))
       : 0.5;
   };
-  const recordingHint = "该时间段仅保留统计，可打开录制文件查看报文";
+  const recordingHint = "仅历史统计";
   const seek = async (
     ns: string,
     {
@@ -431,7 +514,7 @@ export const TimelinePanel = memo(function TimelinePanel({
     } = {},
   ) => {
     const state = current.current;
-    if (!state || !hasTime) return;
+    if (!state || !hasTime || waiting) return;
     const version = ++seekVersion.current;
     laneAnchor.current = track
       ? { ns, bounds, track, selection: selectionRef.current }
@@ -542,66 +625,79 @@ export const TimelinePanel = memo(function TimelinePanel({
     }, 50);
     return () => clearInterval(timer);
   }, [visible, playing, speed, loop, key, work?.start, work?.end]);
-  useEffect(() => {
-    const ctx = canvas.current?.getContext("2d");
-    if (!ctx || !data || collapsed || mode !== "tracks") return;
-    const element = canvas.current!;
-    const ratio = Math.min(devicePixelRatio || 1, 1.5),
-      laneHeight = TRACK_HEIGHT,
-      w = width,
-      h = Math.max(1, data.lanes.length) * laneHeight;
-    element.width = Math.round(w * ratio);
-    element.height = Math.round(h * ratio);
+  useLayoutEffect(() => {
+    if (!data || collapsed || paintMode !== "tracks" || width < 1) return;
+    const laneHeight = TRACK_HEIGHT;
+    const w = width;
+    const h = Math.max(1, data.lanes.length) * laneHeight;
+    const plotRange = activeRange;
+    const element = canvas.current;
+    if (!element) return;
     element.style.width = w + "px";
     element.style.height = h + "px";
-    ctx.scale(ratio, ratio);
-    ctx.clearRect(0, 0, w, h);
-    const light = theme === "light";
-    for (let i = 0; i <= ticks; i++) {
-      const x = Math.round((w * i) / ticks) + 0.5;
-      ctx.strokeStyle = light ? "#19202a0e" : "#ffffff0b";
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-    }
-    data.lanes.forEach((lane, index) => {
-      const y = index * laneHeight;
-      ctx.fillStyle =
-        index % 2 ? (light ? "#19202a05" : "#ffffff03") : "transparent";
-      ctx.fillRect(0, y, w, laneHeight);
-      const counts =
-          metric === "bytes"
-            ? (showAll ? lane.byteCounts : lane.visibleByteCounts).map(Number)
-            : showAll
-              ? lane.counts
-              : lane.visibleCounts,
-        peak = Math.max(1, ...counts),
-        barWidth = w / data.bins,
-        color = colors[lane.protocol] ?? colors["其他"];
-      counts.forEach((count, bin) => {
-        if (!count) return;
-        const bar = Math.max(3, Math.sqrt(count / peak) * (laneHeight - 7)),
-          x = bin * barWidth;
-        ctx.globalAlpha = 0.27;
-        ctx.fillStyle = color;
-        ctx.fillRect(x, y + 3, Math.max(1, barWidth - 0.6), laneHeight - 5);
-        ctx.globalAlpha = showAll && lane.visibleCounts[bin] === 0 ? 0.28 : 0.9;
-        ctx.fillRect(
-          x,
-          y + laneHeight - 2 - bar,
-          Math.max(1, barWidth - 0.6),
-          bar,
-        );
-        ctx.globalAlpha = 1;
-        if (lane.errors[bin]) {
-          ctx.fillStyle = light ? "#b42318" : "#f0807c";
-          ctx.fillRect(x, y + 2, Math.max(2, barWidth - 0.6), 2);
+    paintChart(element, backing, { width: w, height: h }, (ctx, palette) => {
+      const token = (name: string) => palette.getPropertyValue(name).trim();
+      ctx.strokeStyle = token("--cds-border-subtle-01");
+      for (let i = 0; i <= ticks; i++) {
+        const x = Math.round((w * i) / ticks) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      const all = loaded?.all ?? showAll;
+      data.lanes.forEach((lane, index) => {
+        const y = index * laneHeight;
+        if (index % 2) {
+          ctx.fillStyle = token("--cds-layer-hover-01");
+          ctx.globalAlpha = 0.22;
+          ctx.fillRect(0, y, w, laneHeight);
+          ctx.globalAlpha = 1;
         }
+        const counts =
+          metric === "bytes"
+            ? (all ? lane.byteCounts : lane.visibleByteCounts).map(Number)
+            : all
+              ? lane.counts
+              : lane.visibleCounts;
+        const peak = Math.max(1, ...counts);
+        const color =
+          token("--traffic-" + lane.protocol.toLowerCase()) ||
+          colors[lane.protocol] ||
+          colors["其他"];
+        counts.forEach((count, bin) => {
+          if (!count) return;
+          const bucket = timelineBucket(renderedRange, data.bins, bin);
+          if (!bucket || !overlapsSpan(bucket, plotRange)) return;
+          const x = Math.min(w - 1, timeFraction(bucket.start, plotRange) * w);
+          const end =
+            timeFraction((BigInt(bucket.end) + 1n).toString(), plotRange) * w;
+          const barWidth = Math.max(1, end - x - 0.6);
+          const bar = Math.max(3, Math.sqrt(count / peak) * (laneHeight - 7));
+          ctx.fillStyle = color;
+          ctx.globalAlpha = all && lane.visibleCounts[bin] === 0 ? 0.4 : 0.95;
+          ctx.fillRect(x, y + laneHeight - 2 - bar, barWidth, bar);
+          ctx.globalAlpha = 1;
+          if (lane.errors[bin]) {
+            ctx.fillStyle = token("--cds-support-error");
+            ctx.fillRect(x, y + 2, Math.max(2, barWidth), 2);
+          }
+        });
       });
     });
-    drawn.current++;
-  }, [data, width, metric, showAll, collapsed, theme, mode, ticks]);
+  }, [
+    data,
+    width,
+    metric,
+    showAll,
+    loaded,
+    collapsed,
+    theme,
+    paintMode,
+    ticks,
+    first,
+    last,
+  ]);
   const commitViewport = (next: View | null) => {
     laneAnchor.current = null;
     seekVersion.current++;
@@ -610,6 +706,7 @@ export const TimelinePanel = memo(function TimelinePanel({
     setView(next);
     setHover(null);
     window.clearTimeout(viewTimer.current);
+    desiredUntil.current = performance.now() + 40;
     // Let high-frequency device input coalesce into a single query when it settles.
     viewTimer.current = window.setTimeout(() => viewportUpdate.current?.(), 45);
   };
@@ -619,6 +716,7 @@ export const TimelinePanel = memo(function TimelinePanel({
     followFull = false,
   ) => {
     cancelAnimationFrame(frame.current);
+    pendingGesture.current = null;
     destinationView.current = next;
     const from = viewRef.current ?? renderedRange;
     if (
@@ -629,9 +727,10 @@ export const TimelinePanel = memo(function TimelinePanel({
       commitViewport(followFull ? null : next);
       return;
     }
+    const duration = motionDuration("panel", 150);
     const start = performance.now();
     const tick = (now: number) => {
-      const progress = Math.min(1, Math.max(0, (now - start) / 160));
+      const progress = Math.min(1, Math.max(0, (now - start) / duration));
       if (progress >= 1) {
         destinationView.current = followFull ? null : next;
         commitViewport(followFull ? null : next);
@@ -659,21 +758,87 @@ export const TimelinePanel = memo(function TimelinePanel({
     const base = destinationView.current ?? range;
     navigateViewport(panFraction(full, base, amount), true);
   };
+  const gestureViewport = () => {
+    const gesture = pendingGesture.current;
+    return gesture && "viewport" in gesture ? gesture.viewport : null;
+  };
+  const applyGesture = (gesture: Gesture) => {
+    if ("viewport" in gesture) navigateViewport(gesture.viewport);
+    else gesture.apply();
+  };
+  const queueGesture = (gesture: Gesture) => {
+    if (!pendingGesture.current) {
+      cancelAnimationFrame(frame.current);
+      frame.current = requestAnimationFrame(() => {
+        const next = pendingGesture.current;
+        pendingGesture.current = null;
+        if (next) applyGesture(next);
+      });
+    }
+    pendingGesture.current = gesture;
+  };
+  const releaseDrag = () => {
+    const drag = pointerDrag.current;
+    pointerDrag.current = null;
+    dragging.current = false;
+    if (drag?.node.hasPointerCapture(drag.id))
+      drag.node.releasePointerCapture(drag.id);
+  };
+  const beginDrag = (
+    event: React.PointerEvent<HTMLElement>,
+    gesture: PointerDrag["gesture"],
+    finish?: PointerDrag["finish"],
+  ) => {
+    if (pointerDrag.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancelAnimationFrame(frame.current);
+    pendingGesture.current = null;
+    destinationView.current = viewRef.current;
+    const node = event.currentTarget;
+    node.setPointerCapture(event.pointerId);
+    pointerDrag.current = { id: event.pointerId, node, gesture, finish };
+    dragging.current = true;
+    seekVersion.current++;
+  };
+  const endDrag = (event: React.PointerEvent, commit: boolean) => {
+    const drag = pointerDrag.current;
+    if (!drag || drag.id !== event.pointerId) return;
+    cancelAnimationFrame(frame.current);
+    pendingGesture.current = null;
+    releaseDrag();
+    if (commit) {
+      applyGesture(drag.gesture(event.clientX));
+      drag.finish?.(event.clientX);
+    }
+  };
   // React's delegated wheel listener is passive in Chromium. The plot alone owns
   // horizontal and pinch gestures; vertical scrolling stays native.
   const wheelHandler = useRef<(event: WheelEvent) => void>(() => {});
   wheelHandler.current = (event) => {
-    if (!navigationReady || !full || !visible || collapsed || !event.cancelable)
+    if (
+      !navigationReady ||
+      !full ||
+      !visible ||
+      collapsed ||
+      pointerDrag.current ||
+      !event.cancelable
+    )
       return;
     const nav = wheelNavigation(event, surface.current?.clientWidth || width);
     if (!nav) return;
     event.preventDefault();
-    const base = viewRef.current ?? renderedRange;
-    navigateViewport(
+    const base = gestureViewport() ?? viewRef.current ?? renderedRange;
+    const next =
       nav.kind === "zoom"
         ? zoomAt(full, base, coordinate(event.clientX), nav.amount)
-        : panFraction(full, base, nav.amount),
-    );
+        : panFraction(full, base, nav.amount);
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      navigateViewport(next);
+      return;
+    }
+    // Accumulate every wheel delta and present the final position once per frame.
+    queueGesture({ viewport: next });
   };
   useEffect(() => {
     const node = surface.current;
@@ -682,6 +847,13 @@ export const TimelinePanel = memo(function TimelinePanel({
     node.addEventListener("wheel", handle, { passive: false });
     return () => node.removeEventListener("wheel", handle);
   }, [collapsed]);
+  useLayoutEffect(() => {
+    if (visible && !collapsed) return;
+    cancelAnimationFrame(frame.current);
+    pendingGesture.current = null;
+    destinationView.current = viewRef.current;
+    releaseDrag();
+  }, [visible, collapsed]);
   const setBoundary = (end: boolean) => {
     if (!data || !hasTime) return;
     const time = playhead ?? first,
@@ -707,6 +879,35 @@ export const TimelinePanel = memo(function TimelinePanel({
   };
   const rows = data?.lanes ?? [],
     play = playhead ?? first;
+  const exportOverview = () => {
+    if (!info) return;
+    void choose("overview")
+      .then((path) =>
+        path
+          ? request("exportOverview", { context: info.context, path })
+          : undefined,
+      )
+      .catch(onError);
+  };
+  const bookmarkPacket = () => {
+    if (!info?.selectedPacket) return;
+    void request("bookmark", { context: info.context, id: info.selectedPacket })
+      .then(() => {
+        seen.current = "";
+      })
+      .catch(onError);
+  };
+  const filterLabels = selection
+    ? [
+        ...selection.protocols.map((protocol) =>
+          t(applicationNames[protocol] ?? protocol),
+        ),
+        ...(selection.target
+          ? [t(selection.target.mode === "messages" ? "消息报文" : "整个会话")]
+          : []),
+        ...(selection.field ? [selection.field.value] : []),
+      ]
+    : [];
   return (
     <section
       hidden={!visible}
@@ -811,6 +1012,7 @@ export const TimelinePanel = memo(function TimelinePanel({
             <button
               className="compact application-picker-toggle"
               aria-label={t("应用分析选择")}
+              aria-expanded={applicationsOpen}
               onClick={() => {
                 if (mode === "performance") setMode("tracks");
                 setApplicationsOpen((v) => !v);
@@ -874,25 +1076,38 @@ export const TimelinePanel = memo(function TimelinePanel({
             >
               {t("适合全部")}
             </button>
-            <button
-              className="compact icon-button"
-              title={t("标记当前报文")}
-              aria-label={t("标记当前报文")}
-              disabled={!info?.selectedPacket}
-              onClick={() =>
-                info?.selectedPacket &&
-                void request("bookmark", {
-                  context: info.context,
-                  id: info.selectedPacket,
-                })
-                  .then(() => {
-                    seen.current = "";
-                  })
-                  .catch(onError)
-              }
-            >
-              <Icon name="marker" />
-            </button>
+            <OverflowMenu size="sm" flipped iconDescription={t("时间轴操作")}>
+              {[0.25, 0.5, 1, 2, 4, 8].map((value) => (
+                <OverflowMenuItem
+                  key={value}
+                  itemText={
+                    (speed === value ? "✓ " : "") +
+                    t("回放速度") +
+                    " · " +
+                    value +
+                    "×"
+                  }
+                  disabled={mode === "performance"}
+                  onClick={() => setSpeed(value)}
+                />
+              ))}
+              <OverflowMenuItem
+                hasDivider
+                itemText={t(loop ? "关闭循环" : "循环选区")}
+                disabled={mode === "performance"}
+                onClick={() => setLoop((value) => !value)}
+              />
+              <OverflowMenuItem
+                itemText={t("标记当前报文")}
+                disabled={!info?.selectedPacket || mode === "performance"}
+                onClick={bookmarkPacket}
+              />
+              <OverflowMenuItem
+                itemText={t("保存总览")}
+                disabled={!info || !data?.overview}
+                onClick={exportOverview}
+              />
+            </OverflowMenu>
           </>
         )}
       </div>
@@ -917,95 +1132,82 @@ export const TimelinePanel = memo(function TimelinePanel({
         <>
           <div className="timeline-controls">
             <div className="timeline-action-group">
-              <div className="transport-controls">
-                <button
-                  className="compact icon-button"
-                  aria-label={t("返回开始")}
-                  title={t("返回开始")}
-                  disabled={!data?.timedPackets || data.timedPackets === "0"}
-                  onClick={() => {
-                    setPlayhead(first);
-                    void seek(first);
-                  }}
-                >
-                  <Icon name="skip" />
-                </button>
-                <button
-                  className={"play-button " + (playing ? "active" : "")}
-                  aria-label={t(playing ? "暂停回放" : "回放定位")}
-                  title={t(playing ? "暂停回放" : "回放定位")}
-                  disabled={!data || data.timedPackets === "0"}
-                  onClick={() => setPlaying((v) => !v)}
-                >
-                  <Icon name={playing ? "pause" : "start"} />
-                </button>
-                <select
-                  value={speed}
-                  aria-label={t("回放速度")}
-                  onChange={(e) => setSpeed(Number(e.target.value))}
-                >
-                  {[0.25, 0.5, 1, 2, 4, 8].map((v) => (
-                    <option value={v} key={v}>
-                      {v}×
-                    </option>
-                  ))}
-                </select>
-                <button
-                  className={"compact icon-button " + (loop ? "active" : "")}
-                  aria-label={t("循环选区")}
-                  title={t("循环选区")}
-                  onClick={() => setLoop(!loop)}
-                >
-                  <Icon name="loop" />
-                </button>
-              </div>
-              <span className="control-divider" />
-              <button
-                className="compact"
-                title={t("设置选区起点") + " · B"}
-                disabled={!hasTime}
-                onClick={() => setBoundary(false)}
-              >
-                [ {t("入点")}
-              </button>
-              <button
-                className="compact"
-                title={t("设置选区终点") + " · N"}
-                disabled={!hasTime}
-                onClick={() => setBoundary(true)}
-              >
-                {t("出点")} ]
-              </button>
-              <button
-                className="compact"
-                disabled={!work}
-                onClick={() => void apply().catch(onError)}
-              >
-                <Icon name="filter" />
-                {t("筛选选区")}
-              </button>
-              {work && full && mode !== "performance" && (
-                <button
-                  className="compact"
-                  disabled={spanNs(work) <= 0n}
-                  onClick={() =>
-                    navigateViewport(shiftRange(work, 0n, full), true)
-                  }
-                >
-                  {t("缩放至选区")}
-                </button>
+              {mode !== "performance" && (
+                <div className="transport-controls">
+                  <button
+                    className="compact icon-button"
+                    aria-label={t("返回开始")}
+                    title={t("返回开始")}
+                    disabled={!data?.timedPackets || data.timedPackets === "0"}
+                    onClick={() => {
+                      setPlayhead(first);
+                      void seek(first);
+                    }}
+                  >
+                    <Icon name="skip" />
+                  </button>
+                  <button
+                    className={"play-button " + (playing ? "active" : "")}
+                    aria-label={t(playing ? "暂停回放" : "回放定位")}
+                    title={t(playing ? "暂停回放" : "回放定位")}
+                    disabled={!data || data.timedPackets === "0"}
+                    onClick={() => setPlaying((v) => !v)}
+                  >
+                    <Icon name={playing ? "pause" : "start"} />
+                  </button>
+                </div>
               )}
-              {work && (
-                <button className="compact" onClick={() => setWork(null)}>
-                  {t("清除选区")}
-                </button>
+              {mode !== "performance" && <span className="control-divider" />}
+              {mode !== "performance" && (
+                <>
+                  <button
+                    className="compact"
+                    title={t("设置选区起点") + " · B"}
+                    disabled={!hasTime}
+                    onClick={() => setBoundary(false)}
+                  >
+                    [ {t("入点")}
+                  </button>
+                  <button
+                    className="compact"
+                    title={t("设置选区终点") + " · N"}
+                    disabled={!hasTime}
+                    onClick={() => setBoundary(true)}
+                  >
+                    {t("出点")} ]
+                  </button>
+                  <button
+                    className="compact"
+                    disabled={!work}
+                    onClick={() => void apply().catch(onError)}
+                  >
+                    <Icon name="filter" />
+                    {t("筛选选区")}
+                  </button>
+                  {work && full && mode !== "performance" && (
+                    <button
+                      className="compact"
+                      disabled={spanNs(work) <= 0n}
+                      onClick={() =>
+                        navigateViewport(shiftRange(work, 0n, full), true)
+                      }
+                    >
+                      {t("缩放至选区")}
+                    </button>
+                  )}
+                  {work && (
+                    <button className="compact" onClick={() => setWork(null)}>
+                      {t("清除选区")}
+                    </button>
+                  )}
+                </>
               )}
               {mode !== "performance" && (
                 <Button
                   kind="ghost"
                   size="sm"
                   renderIcon={ArrowUpRight}
-                  disabled={!hasTime}
+                  disabled={!hasTime || waiting}
                   onClick={() => {
                     setPlaying(false);
                     const lane = laneAnchor.current;
@@ -1121,12 +1323,33 @@ export const TimelinePanel = memo(function TimelinePanel({
               </button>
             </div>
           </div>
+          {selection && mode !== "performance" && (
+            <div className="timeline-filter-tags">
+              <Tag
+                size="sm"
+                type="blue"
+                filter
+                title={filterLabels.join(" · ") || t("未选择应用")}
+                onClose={() => {
+                  setSelection(null);
+                  setHint("");
+                  laneAnchor.current = null;
+                }}
+              >
+                {filterLabels.join(" · ") || t("未选择应用")}
+              </Tag>
+            </div>
+          )}
           <div
+            data-updating={waiting || undefined}
+            data-frame-start={data ? first : undefined}
+            data-frame-end={data ? last : undefined}
             className={
-              "timeline-editor " + (mode === "tracks" ? "" : "overview-editor")
+              "timeline-editor " +
+              (paintMode === "tracks" ? "" : "overview-editor")
             }
           >
-            {mode === "tracks" && (
+            {paintMode === "tracks" && (
               <div className="track-labels">
                 <div className="track-label-head">
                   {t("协议轨道")}
@@ -1150,8 +1373,7 @@ export const TimelinePanel = memo(function TimelinePanel({
                     key={lane.protocol}
                     style={
                       {
-                        "--track-color":
-                          colors[lane.protocol] ?? colors["其他"],
+                        "--track-color": `var(--traffic-${lane.protocol.toLowerCase()}, ${colors[lane.protocol] ?? colors["其他"]})`,
                       } as React.CSSProperties
                     }
                     title={t("按协议筛选") + " · " + lane.protocol}
@@ -1199,7 +1421,7 @@ export const TimelinePanel = memo(function TimelinePanel({
             )}
             <div
               className="timeline-surface"
-              data-runtime={mode === "performance"}
+              data-runtime={paintMode === "performance"}
               ref={surface}
               onPointerDownCapture={(e) => {
                 ignoreChartClick.current = false;
@@ -1209,71 +1431,42 @@ export const TimelinePanel = memo(function TimelinePanel({
                   (e.target as HTMLElement).closest("button,.work-range")
                 )
                   return;
-                e.preventDefault();
-                e.stopPropagation();
-                const node = e.currentTarget;
-                node.setPointerCapture(e.pointerId);
-                panDrag.current = {
-                  id: e.pointerId,
-                  x: e.clientX,
-                  range,
-                  width: node.clientWidth || width,
-                };
+                if (!full) return;
+                const start = e.clientX;
+                const dragWidth = e.currentTarget.clientWidth || width;
+                beginDrag(e, (x) => ({
+                  viewport: panFraction(full, range, (start - x) / dragWidth),
+                }));
                 ignoreChartClick.current = true;
               }}
               onPointerMove={(e) => {
-                const drag = panDrag.current;
-                if (drag?.id !== e.pointerId || !full) return;
-                navigateViewport(
-                  panFraction(
-                    full,
-                    drag.range,
-                    (drag.x - e.clientX) / drag.width,
-                  ),
-                );
+                const drag = pointerDrag.current;
+                if (drag?.id === e.pointerId)
+                  queueGesture(drag.gesture(e.clientX));
               }}
-              onLostPointerCapture={() => {
-                panDrag.current = null;
-              }}
+              onPointerUp={(e) => endDrag(e, true)}
+              onPointerCancel={(e) => endDrag(e, false)}
+              onLostPointerCapture={(e) => endDrag(e, false)}
             >
               <div
                 className="time-ruler"
                 onPointerDown={(e) => {
-                  if (!data || !hasTime) return;
-                  e.preventDefault();
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  dragging.current = true;
+                  if (
+                    !data ||
+                    !hasTime ||
+                    waiting ||
+                    e.button !== 0 ||
+                    pointerDrag.current
+                  )
+                    return;
                   setPlaying(false);
-                  const update = (x: number) => {
-                    if (
-                      !current.current ||
-                      contextKey(current.current.context) !== key
-                    )
-                      return null;
-                    const time = atFraction(coordinate(x));
-                    setPlayhead(time);
-                    return time;
-                  };
-                  update(e.clientX);
-                  const move = (p: PointerEvent) => update(p.clientX);
-                  const up = (p: PointerEvent) => {
-                    dragging.current = false;
-                    const ns = update(p.clientX);
-                    if (ns !== null) void seek(ns);
-                    node.removeEventListener("pointermove", move);
-                    node.removeEventListener("pointerup", up);
-                    node.removeEventListener("pointercancel", cancel);
-                  };
-                  const cancel = () => {
-                    dragging.current = false;
-                    node.removeEventListener("pointermove", move);
-                    node.removeEventListener("pointerup", up);
-                    node.removeEventListener("pointercancel", cancel);
-                  };
-                  const node = e.currentTarget;
-                  node.addEventListener("pointermove", move);
-                  node.addEventListener("pointerup", up);
-                  node.addEventListener("pointercancel", cancel);
+                  const timeAt = (x: number) => atFraction(coordinate(x));
+                  beginDrag(
+                    e,
+                    (x) => ({ apply: () => setPlayhead(timeAt(x)) }),
+                    (x) => void seek(timeAt(x)),
+                  );
+                  setPlayhead(timeAt(e.clientX));
                 }}
               >
                 {Array.from({ length: ticks + 1 }, (_, i) => (
@@ -1298,38 +1491,21 @@ export const TimelinePanel = memo(function TimelinePanel({
                     className="work-range"
                     title={t("移动选区")}
                     onPointerDown={(e) => {
-                      if (!workRef.current || !data) return;
-                      e.preventDefault();
-                      const node = e.currentTarget,
-                        initial = workRef.current,
-                        start = BigInt(atFraction(coordinate(e.clientX))),
-                        sourceKey = key;
-                      node.setPointerCapture(e.pointerId);
-                      dragging.current = true;
-                      const move = (p: PointerEvent) => {
-                        if (
-                          !current.current ||
-                          contextKey(current.current.context) !== sourceKey
-                        )
-                          return;
-                        const delta =
-                          BigInt(atFraction(coordinate(p.clientX))) - start;
-                        setWork(
-                          shiftRange(initial, delta, {
-                            start: data.firstNs,
-                            end: data.lastNs,
-                          }),
-                        );
-                      };
-                      const up = () => {
-                        dragging.current = false;
-                        node.removeEventListener("pointermove", move);
-                        node.removeEventListener("pointerup", up);
-                        node.removeEventListener("pointercancel", up);
-                      };
-                      node.addEventListener("pointermove", move);
-                      node.addEventListener("pointerup", up);
-                      node.addEventListener("pointercancel", up);
+                      const initial = workRef.current;
+                      if (!initial || !data || e.button !== 0) return;
+                      const start = BigInt(atFraction(coordinate(e.clientX)));
+                      beginDrag(e, (x) => {
+                        const delta = BigInt(atFraction(coordinate(x))) - start;
+                        return {
+                          apply: () =>
+                            setWork(
+                              shiftRange(initial, delta, {
+                                start: data.firstNs,
+                                end: data.lastNs,
+                              }),
+                            ),
+                        };
+                      });
                     }}
                     style={{
                       left: fraction(work.start) * 100 + "%",
@@ -1355,47 +1531,32 @@ export const TimelinePanel = memo(function TimelinePanel({
                             : "设置选区终点",
                         )}
                         onPointerDown={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          const node = e.currentTarget;
-                          node.setPointerCapture(e.pointerId);
-                          dragging.current = true;
-                          const move = (p: PointerEvent) => {
-                            if (
-                              !current.current ||
-                              contextKey(current.current.context) !== key
-                            )
-                              return;
-                            const time = atFraction(coordinate(p.clientX));
-                            setWork((old) =>
-                              old
-                                ? boundary === "start"
-                                  ? {
-                                      start:
-                                        BigInt(time) > BigInt(old.end)
-                                          ? old.end
-                                          : time,
-                                      end: old.end,
-                                    }
-                                  : {
-                                      start: old.start,
-                                      end:
-                                        BigInt(time) < BigInt(old.start)
-                                          ? old.start
-                                          : time,
-                                    }
-                                : null,
-                            );
-                          };
-                          const up = () => {
-                            dragging.current = false;
-                            node.removeEventListener("pointermove", move);
-                            node.removeEventListener("pointerup", up);
-                            node.removeEventListener("pointercancel", up);
-                          };
-                          node.addEventListener("pointermove", move);
-                          node.addEventListener("pointerup", up);
-                          node.addEventListener("pointercancel", up);
+                          if (e.button !== 0) return;
+                          beginDrag(e, (x) => {
+                            const time = atFraction(coordinate(x));
+                            return {
+                              apply: () =>
+                                setWork((old) =>
+                                  old
+                                    ? boundary === "start"
+                                      ? {
+                                          start:
+                                            BigInt(time) > BigInt(old.end)
+                                              ? old.end
+                                              : time,
+                                          end: old.end,
+                                        }
+                                      : {
+                                          start: old.start,
+                                          end:
+                                            BigInt(time) < BigInt(old.start)
+                                              ? old.start
+                                              : time,
+                                        }
+                                    : null,
+                                ),
+                            };
+                          });
                         }}
                       />
                     ))}
@@ -1407,9 +1568,9 @@ export const TimelinePanel = memo(function TimelinePanel({
                 onPointerMove={(e) => {
                   if (
                     !data ||
-                    mode !== "tracks" ||
-                    projected ||
-                    panDrag.current
+                    paintMode !== "tracks" ||
+                    waiting ||
+                    pointerDrag.current
                   )
                     return;
                   const rect = e.currentTarget.getBoundingClientRect();
@@ -1439,12 +1600,12 @@ export const TimelinePanel = memo(function TimelinePanel({
                 }}
                 onPointerLeave={() => setHover(null)}
                 onClick={(e) => {
-                  if (!hasTime || ignoreChartClick.current || projected) return;
+                  if (!hasTime || ignoreChartClick.current || waiting) return;
                   const ratio = coordinate(e.clientX),
                     ns = atFraction(ratio);
                   let track: string | undefined,
                     bounds = range;
-                  if (mode === "tracks" && data) {
+                  if (paintMode === "tracks" && data) {
                     const laneY =
                       e.clientY -
                       e.currentTarget.getBoundingClientRect().top -
@@ -1475,37 +1636,33 @@ export const TimelinePanel = memo(function TimelinePanel({
               >
                 <div
                   className="timeline-render-window"
+                  key={key}
                   style={
-                    mode === "tracks"
+                    paintMode === "tracks"
                       ? {
                           height: `calc(${rows.length * TRACK_HEIGHT}px + ${data?.overview ? "var(--timeline-aggregate-height)" : "0px"})`,
                         }
                       : undefined
                   }
-                  aria-hidden={projected || undefined}
+                  aria-busy={waiting || undefined}
                 >
-                  <div
-                    className="timeline-render-layer"
-                    style={{
-                      transform: projection,
-                      visibility:
-                        projected && !projection ? "hidden" : undefined,
-                    }}
-                  >
-                    {mode !== "performance" && data?.overview && (
+                  <div className="timeline-render-layer">
+                    {paintMode !== "performance" && data?.overview && (
                       <div
                         className={
-                          mode === "tracks"
+                          paintMode === "tracks"
                             ? "timeline-aggregate-plot"
                             : "timeline-standalone-plot"
                         }
                       >
                         <TrafficPlot
                           data={data.overview}
-                          start={renderedRange.start}
-                          end={renderedRange.end}
+                          start={activeRange.start}
+                          end={activeRange.end}
+                          interactive={!waiting}
+                          axisScope={key}
                           metric={
-                            mode === "tracks" && metric === "bytes"
+                            paintMode === "tracks" && metric === "bytes"
                               ? "bits"
                               : metric
                           }
@@ -1517,23 +1674,23 @@ export const TimelinePanel = memo(function TimelinePanel({
                         />
                       </div>
                     )}
-                    {mode === "tracks" ? (
+                    {paintMode === "tracks" ? (
                       <canvas ref={canvas} aria-label={t("协议流量密度")} />
-                    ) : mode === "performance" ? (
+                    ) : paintMode === "performance" ? (
                       <PerformancePlot
                         data={data?.performance}
-                        metric={performanceMetric}
+                        metric={loaded?.performance ?? performanceMetric}
+                        axisScope={key}
                         theme={theme}
                       />
                     ) : null}
                   </div>
                 </div>
-                {mode !== "performance" && !hasTime && (
-                  <div className="timeline-empty">
-                    {t("捕获或打开文件以浏览时间轴")}
-                  </div>
-                )}
-                {work && mode !== "performance" && (
+                {paintMode !== "performance" &&
+                  (!data || data.timedPackets === "0") && (
+                    <div className="timeline-empty">{t("无流量数据")}</div>
+                  )}
+                {work && paintMode !== "performance" && (
                   <div
                     className="selected-time-span"
                     style={{
@@ -1546,11 +1703,11 @@ export const TimelinePanel = memo(function TimelinePanel({
                     }}
                   />
                 )}
-                {hover && (
+                {!waiting && hover && (
                   <div
                     className="timeline-tooltip"
                     style={{
-                      left: Math.min(hover.x + 12, width - 270),
+                      left: Math.max(0, Math.min(hover.x + 12, width - 270)),
                       top: Math.max(0, hover.y - 28),
                     }}
                   >
@@ -1558,7 +1715,7 @@ export const TimelinePanel = memo(function TimelinePanel({
                   </div>
                 )}
               </div>
-              {mode !== "performance" &&
+              {paintMode !== "performance" &&
                 data?.bookmarks
                   .filter(
                     (b) =>
@@ -1573,7 +1730,7 @@ export const TimelinePanel = memo(function TimelinePanel({
                       }
                       style={{ left: fraction(b.timestampNs) * 100 + "%" }}
                       title={`#${b.id} · ${b.label}${b.available ? "" : " · " + t("已覆盖")}`}
-                      disabled={!b.available}
+                      disabled={!b.available || waiting}
                       aria-label={t("定位标记") + " #" + b.id}
                       onClick={() =>
                         void seek(b.timestampNs, { packetId: b.id })
@@ -1582,7 +1739,7 @@ export const TimelinePanel = memo(function TimelinePanel({
                       <Icon name="marker" />
                     </button>
                   ))}
-              {mode !== "performance" && playInRange && (
+              {paintMode !== "performance" && playInRange && (
                 <div
                   className="playhead"
                   style={{ left: fraction(play) * 100 + "%" }}
@@ -1592,7 +1749,7 @@ export const TimelinePanel = memo(function TimelinePanel({
                 </div>
               )}
             </div>
-            {mode !== "performance" && data?.overview && (
+            {mode !== "performance" && data?.overview && applicationsOpen && (
               <ApplicationPicker
                 data={data.overview}
                 selection={selection}
@@ -1643,14 +1800,14 @@ export const TimelinePanel = memo(function TimelinePanel({
               />
             )}
           </div>
-          {mode !== "performance" && full && navigationReady && (
+          {showNavigator && full && (
             <div className="timeline-navigator">
               <button
                 className="compact icon-button"
                 type="button"
                 aria-label={t("向左平移时间轴")}
                 title={t("向左平移时间轴")}
-                disabled={travel <= 0n || first === full.start}
+                disabled={travel <= 0n || range.start === full.start}
                 onClick={() => pan(-0.25)}
               >
                 ‹
@@ -1683,8 +1840,8 @@ export const TimelinePanel = memo(function TimelinePanel({
                   className="timeline-viewport-mark"
                   aria-hidden="true"
                   style={{
-                    left: `${timeFraction(first, full) * 100}%`,
-                    right: `${(1 - timeFraction(last, full)) * 100}%`,
+                    left: `${timeFraction(range.start, full) * 100}%`,
+                    right: `${(1 - timeFraction(range.end, full)) * 100}%`,
                   }}
                 />
                 <input
@@ -1694,7 +1851,7 @@ export const TimelinePanel = memo(function TimelinePanel({
                   step="1"
                   disabled={travel <= 0n}
                   aria-label={t("平移时间轴")}
-                  aria-valuetext={`${relativeTime(first, origin, precision)} – ${relativeTime(last, origin, precision)}`}
+                  aria-valuetext={`${relativeTime(range.start, origin, precision)} – ${relativeTime(range.end, origin, precision)}`}
                   title={t("双指横滑平移，捏合缩放；也可按住 Shift 拖动")}
                   value={Math.round(
                     Math.max(0, Math.min(1, panPosition)) * 1000,
@@ -1718,7 +1875,7 @@ export const TimelinePanel = memo(function TimelinePanel({
                 type="button"
                 aria-label={t("向右平移时间轴")}
                 title={t("向右平移时间轴")}
-                disabled={travel <= 0n || last === full.end}
+                disabled={travel <= 0n || range.end === full.end}
                 onClick={() => pan(0.25)}
               >
                 ›
@@ -1762,44 +1919,24 @@ export const TimelinePanel = memo(function TimelinePanel({
                 t("全程")
               )}
             </span>
-            {hint && (
-              <span className="timeline-status" role="status" title={t(hint)}>
-                {t(hint)}
+            {waiting && (
+              <span className="timeline-refresh" role="status">
+                {t("正在更新视图")}
               </span>
             )}
-            {(retention === "history" || hint === recordingHint) && (
-              <button
-                className="compact"
-                onClick={() =>
-                  void choose("capture")
-                    .then((path) =>
-                      path ? request("open", { path }) : undefined,
-                    )
-                    .catch(onError)
-                }
-              >
-                {t("打开录制文件")}
-              </button>
-            )}
-            <button
-              className="compact"
-              title={t("保存总览记录")}
-              onClick={() => {
-                if (info)
-                  void choose("overview")
-                    .then((path) =>
-                      path
-                        ? request("exportOverview", {
-                            context: info.context,
-                            path,
-                          })
-                        : undefined,
-                    )
-                    .catch(onError);
-              }}
-            >
-              {t("保存总览")}
-            </button>
+            {!waiting &&
+              hint &&
+              !(retention === "history" && hint === recordingHint) && (
+                <span className="timeline-status" role="status" title={t(hint)}>
+                  {t(hint)}
+                </span>
+              )}
+            {(retention === "history" || hint === recordingHint) &&
+              onOpenCapture && (
+                <button className="compact" onClick={onOpenCapture}>
+                  {t("打开录制文件")}
+                </button>
+              )}
           </div>
         </>
       )}

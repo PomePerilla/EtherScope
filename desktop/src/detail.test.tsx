@@ -78,16 +78,9 @@ describe("read state", () => {
   });
   it("retains expansion when fields update with stable keys", () => {
     const parent = { ...f("parent", 0), children: [f("child", 1)] };
-    const onSelect = () => {},
-      setHelp = () => {};
+    const onSelect = () => {};
     const r = render(
-      <Fields
-        fields={[parent]}
-        selected={null}
-        onSelect={onSelect}
-        help={false}
-        setHelp={setHelp}
-      />,
+      <Fields fields={[parent]} selected={null} onSelect={onSelect} />,
     );
     fireEvent.click(r.getByLabelText("收起"));
     r.rerender(
@@ -95,8 +88,6 @@ describe("read state", () => {
         fields={[{ ...parent, value: "updated" }]}
         selected={null}
         onSelect={onSelect}
-        help={false}
-        setHelp={setHelp}
       />,
     );
     expect(r.queryByText("child")).toBeNull();

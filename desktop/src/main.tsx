@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type MouseEvent,
@@ -18,17 +19,25 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { request, subscribe, choose, obsoleteSource } from "./api";
 import { LanguageContext, useT } from "./i18n";
 import { Icon } from "./icons";
-import { Fields, Hex, type SelectedField, reconcileField } from "./detail";
+import {
+  Fields,
+  Hex,
+  type SelectedField,
+  reconcileField,
+  findField,
+} from "./detail";
 import { AnalysisPanel } from "./analysis";
-import { flushPanel, TABLE_ROW_HEIGHT } from "./presentation";
+import { flushPanel, motionDuration, TABLE_ROW_HEIGHT } from "./presentation";
 import { TimelinePanel, relativeTime } from "./timeline";
 import { StatisticsPanel } from "./statistics";
+import { CaptureFiles, type CaptureFileError } from "./capture-files";
 import { packetColumns, packetCell, addressExpression } from "./packet-display";
 import { ContextMenu, type MenuItem } from "./menu";
 import {
   contextKey,
   emptyFilter,
   type ViewInfo,
+  type SourceContext,
   type Preferences,
   type Interface,
   type PacketPage,
@@ -47,7 +56,6 @@ import {
   Button,
   ComposedModal,
   ModalBody,
-  ModalFooter,
   ModalHeader,
   InlineNotification,
   Tab,
@@ -73,6 +81,7 @@ import {
   PRODUCT_NAME,
   PREVIEW_VERSION,
   type Destination,
+  type WorkbenchTool,
 } from "./workbench";
 import brandLight from "./assets/packet-meridian/mark-light.svg";
 import brandDark from "./assets/packet-meridian/mark-dark.svg";
@@ -156,6 +165,70 @@ function Root() {
     </LanguageContext>
   );
 }
+type SearchContent = "summary" | "fields" | "text" | "hex";
+type SearchHit = {
+  id: string;
+  preview: string;
+  fieldId: string | null;
+  offset: number | null;
+  length: number | null;
+};
+type SearchResults = {
+  context: SourceContext;
+  hits: SearchHit[];
+  index: number;
+  busy: boolean;
+  limited: boolean;
+  error: string;
+};
+type SearchLanding = { hit: SearchHit; token: string };
+const SEARCH_BATCH = 32;
+const SEARCH_RESULT_LIMIT = 10_000;
+const SEARCH_RESULT_ROWS = 40;
+
+function recordingCriteria(filter: DisplayFilter, t: ReturnType<typeof useT>) {
+  const address = filter.addresses;
+  const direction = (value: string) =>
+    t(
+      value === "source"
+        ? "源地址"
+        : value === "destination"
+          ? "目的地址"
+          : "任意",
+    );
+  return [
+    address.mac &&
+      ["MAC", direction(address.macDirection), address.mac].join(" · "),
+    address.ip &&
+      ["IP", direction(address.ipDirection), address.ip].join(" · "),
+    address.protocol,
+    address.icmpType !== null && "ICMP · " + address.icmpType,
+    address.conversation !== null &&
+      t("TCP 会话") + " · " + address.conversation,
+    filter.expression,
+    filter.timeRange &&
+      filter.timeRange.startNs + "–" + filter.timeRange.endNs + " ns",
+    filter.application?.protocols.join(" + "),
+    filter.application?.field &&
+      filter.application.field.key + " = " + filter.application.field.value,
+    filter.application?.target && t("应用选择"),
+  ].filter(Boolean) as string[];
+}
+function orderedJson(value: unknown) {
+  return JSON.stringify(value, (_, item: unknown) =>
+    item && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(
+          Object.entries(item).sort(([a], [b]) => a.localeCompare(b)),
+        )
+      : item,
+  );
+}
+function packetSearchView(info: ViewInfo | null) {
+  return (
+    info && orderedJson([contextKey(info.context), info.filter, info.sort])
+  );
+}
+
 function App({
   prefs,
   setPrefs,
@@ -171,6 +244,10 @@ function App({
       );
   }, [prefs.language]);
   const [destination, setDestination] = useState<Destination>("capture");
+  const [fileError, setFileError] = useState<CaptureFileError | null>(null);
+  const [fileOpening, setFileOpening] = useState(false);
+  const pendingFile = useRef<{ token: string; path: string } | null>(null);
+  const choosingFile = useRef(false);
   const [sessionKind, setSessionKind] = useState<PanelKind>("tcp");
   const [inspector, setInspector] = useState(false);
   const [detailTab, setDetailTab] = useState(0);
@@ -186,15 +263,19 @@ function App({
     [details, setDetails] = useState<PacketDetails | null>(null),
     [bytes, setBytes] = useState<BytePage | null>(null),
     [field, setField] = useState<SelectedField | null>(null),
-    [help, setHelp] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [addresses, setAddresses] = useState(false),
     [draft, setDraft] = useState<DisplayFilter>(emptyFilter()),
-    [helpExpression, setHelpExpression] = useState(false),
+    [examplesOpen, setExamplesOpen] = useState(false),
     [find, setFind] = useState(false),
     [query, setQuery] = useState(""),
-    [modal, setModal] = useState(""),
+    [searchContent, setSearchContent] = useState<SearchContent>("summary"),
+    [searchScope, setSearchScope] = useState<"visible" | "selected">("visible"),
+    [searchResults, setSearchResults] = useState<SearchResults | null>(null),
+    [searchLanding, setSearchLanding] = useState<SearchLanding | null>(null),
+    [searchPage, setSearchPage] = useState(0),
+    [dialog, setDialog] = useState({ name: "", open: false }),
     [recording, setRecording] = useState(false),
     [menu, setMenu] = useState<{
       x: number;
@@ -210,6 +291,11 @@ function App({
     pendingPacketFocus = useRef<number | null>(null),
     detailPanel = useRef<HTMLElement>(null),
     filterForm = useRef<HTMLDivElement>(null),
+    findInput = useRef<HTMLInputElement>(null),
+    findSequence = useRef(0),
+    searchNavigation = useRef(0),
+    requestedLanding = useRef<SearchLanding | null>(null),
+    viewChanges = useRef(0),
     requestNumber = useRef(0),
     first = useRef(true),
     context = useRef(""),
@@ -237,7 +323,7 @@ function App({
         contextKey(infoRef.current.context) !==
           contextKey(event.payload.context)
       ) {
-        setNotice(t("应用选择来源不同，请切回分析来源"));
+        setNotice(t("来源不同"));
         return;
       }
       setOverviewTarget(event.payload);
@@ -261,13 +347,31 @@ function App({
     layoutRef.current = next;
     savePrefs({ ...prefsRef.current, layoutV1: next });
   };
-  const run = async (action: string, payload: unknown = {}) => {
+  const run = async (
+    action: string,
+    payload: unknown = {},
+    reportError = true,
+  ) => {
+    const updatesView = [
+      "filter",
+      "undo",
+      "sort",
+      "source",
+      "open",
+      "start",
+    ].includes(action);
+    if (updatesView) {
+      clearSearch();
+      viewChanges.current++;
+    }
     try {
       await request(action, payload);
       await refresh();
     } catch (e) {
-      onError(e);
+      if (reportError) onError(e);
       throw e;
+    } finally {
+      if (updatesView) viewChanges.current--;
     }
   };
   useEffect(() => {
@@ -294,7 +398,6 @@ function App({
         setField(null);
         setDetails(null);
         setBytes(null);
-        setHelp(false);
         setInspector(false);
         setDetailTab(0);
         pendingPacketFocus.current = null;
@@ -309,7 +412,7 @@ function App({
     info?.context.sourceId,
     info?.context.dataGeneration,
     info?.context.analysisGeneration,
-    JSON.stringify(info?.filter),
+    orderedJson(info?.filter),
   ]);
   useEffect(() => {
     setLayout(prefs.layoutV1);
@@ -386,7 +489,12 @@ function App({
     });
     return () => cancelAnimationFrame(frame);
   }, [destination, selected, info?.total]);
-  const getDetails = async (id: string, byteOffset: number, keep: boolean) => {
+  const getDetails = async (
+    id: string,
+    byteOffset: number,
+    keep: boolean,
+    landing?: SearchLanding,
+  ) => {
     const current = infoRef.current;
     if (!current) return;
     const number = ++requestNumber.current;
@@ -415,7 +523,14 @@ function App({
       setBytes((old) =>
         old && JSON.stringify(old) === JSON.stringify(b) ? old : b,
       );
-      setField((old) => (keep ? reconcileField(old, d.fields) : null));
+      setField((old) =>
+        landing?.hit.fieldId
+          ? findField(landing.hit.fieldId, d.fields)
+          : keep
+            ? reconcileField(old, d.fields)
+            : null,
+      );
+      if (landing) setSearchLanding(landing);
     } catch (e) {
       if (
         isCurrent() &&
@@ -431,10 +546,21 @@ function App({
   };
   useEffect(() => {
     if (selected && selected === selection.current) {
-      void getDetails(selected, 0, false);
+      const landing =
+        requestedLanding.current?.hit.id === selected
+          ? requestedLanding.current
+          : undefined;
+      void getDetails(selected, landing?.hit.offset ?? 0, false, landing);
     }
   }, [selected, info?.context.dataGeneration, info?.context.sourceId]);
-  const choosePacket = (id: string) => {
+  const choosePacket = (id: string, fromSearch = false) => {
+    if (!fromSearch) {
+      searchNavigation.current++;
+      if (searchScope === "selected" && id !== selected) clearSearch();
+      requestedLanding.current = null;
+      setSearchLanding(null);
+    }
+    selection.current = id;
     if (selected && selected !== id) {
       history.current.push(selected);
       history.current = history.current.slice(-20);
@@ -449,6 +575,8 @@ function App({
       );
   };
   const selectField = (v: SelectedField) => {
+    requestedLanding.current = null;
+    setSearchLanding(null);
     setField(v);
     if (
       bytes &&
@@ -464,7 +592,7 @@ function App({
       !infoRef.current ||
       contextKey(bound) !== contextKey(infoRef.current.context)
     )
-      throw Error(t("当前操作目标已失效，请重新选择"));
+      throw Error(t("操作目标已失效"));
     await run("filter", { context: bound, filter });
     if (
       infoRef.current &&
@@ -483,7 +611,7 @@ function App({
       !sourceContext ||
       contextKey(current.context) !== contextKey(sourceContext)
     )
-      throw Error(t("当前操作目标已失效，请重新选择"));
+      throw Error(t("操作目标已失效"));
     const filter = only ? emptyFilter() : structuredClone(current.filter);
     filter.expression =
       only || !filter.expression
@@ -504,15 +632,66 @@ function App({
       onError(e);
     }
   };
+  const reportOpenError = (path: string, error: unknown) => {
+    if (currentDestination.current === "files")
+      setFileError({ path, message: String(error) });
+    else onError(error);
+  };
+  const openFile = async (path: string) => {
+    if (pendingFile.current || infoRef.current?.task.opening) return;
+    const token = crypto.randomUUID();
+    pendingFile.current = { token, path };
+    setFileOpening(true);
+    setFileError(null);
+    try {
+      await run("open", { path, token }, false);
+    } catch (error) {
+      if (pendingFile.current?.token !== token) return;
+      pendingFile.current = null;
+      setFileOpening(false);
+      reportOpenError(path, error);
+    }
+  };
+  useEffect(() => {
+    const attempt = info?.task.fileOpen;
+    const pending = pendingFile.current;
+    if (
+      !attempt ||
+      pending?.token !== attempt.id ||
+      attempt.state === "opening"
+    )
+      return;
+    pendingFile.current = null;
+    setFileOpening(false);
+    if (attempt.state === "opened") {
+      const fromFiles = currentDestination.current === "files";
+      setFileError(null);
+      setDestination("capture");
+      if (fromFiles)
+        requestAnimationFrame(() =>
+          document
+            .querySelector<HTMLElement>(".pm-capture .pm-page-title")
+            ?.focus(),
+        );
+    } else if (attempt.state === "failed") {
+      reportOpenError(pending.path, attempt.error);
+    }
+  }, [info?.task.fileOpen?.id, info?.task.fileOpen?.state]);
   const open = async () => {
+    if (
+      choosingFile.current ||
+      pendingFile.current ||
+      infoRef.current?.task.opening
+    )
+      return;
+    choosingFile.current = true;
     try {
       const path = await choose("capture");
-      if (path) {
-        setDestination("capture");
-        await run("open", { path });
-      }
-    } catch (e) {
-      onError(e);
+      if (path) await openFile(path);
+    } catch (error) {
+      reportOpenError("", error);
+    } finally {
+      choosingFile.current = false;
     }
   };
   const exportFile = async (format = "pcapng", visibleOnly = false) => {
@@ -651,7 +830,7 @@ function App({
         !infoRef.current ||
         contextKey(bound) !== contextKey(infoRef.current.context)
       )
-        throw Error(t("当前操作目标已失效，请重新选择"));
+        throw Error(t("操作目标已失效"));
       await request("validateTarget", {
         binding: { context: bound, packetId: frozen.id, conversationId: null },
         id: frozen.id,
@@ -828,17 +1007,226 @@ function App({
     }
     setMenu({ x: e.clientX, y: e.clientY, items });
   };
+  const findView = packetSearchView(info);
+  function clearSearch() {
+    findSequence.current++;
+    searchNavigation.current++;
+    setSearchResults(null);
+    setSearchPage(0);
+  }
+  useLayoutEffect(() => {
+    clearSearch();
+    requestedLanding.current = null;
+    setSearchLanding(null);
+  }, [destination, findView]);
+  useLayoutEffect(() => {
+    if (find && destination === "capture") findInput.current?.focus();
+  }, [find, destination]);
+  const openFind = () => {
+    const active = document.activeElement;
+    const content = active?.closest(".bytes-pane")
+      ? searchContent === "hex"
+        ? "hex"
+        : "text"
+      : active?.closest(".field-pane")
+        ? "fields"
+        : active?.closest(".packet-scroll")
+          ? "summary"
+          : searchContent;
+    if (content !== searchContent) {
+      clearSearch();
+      setSearchContent(content);
+    }
+    setDestination("capture");
+    if (size.width < 1120) setInspector(false);
+    setFind(true);
+    if (currentDestination.current === "capture") findInput.current?.focus();
+  };
+  const closeFind = () => {
+    clearSearch();
+    setFind(false);
+  };
+  const searchPacket = async (text: string) => {
+    const source = infoRef.current;
+    if (!source || !text.trim() || viewChanges.current) return;
+    const number = ++findSequence.current;
+    searchNavigation.current++;
+    const view = packetSearchView(source);
+    const isCurrent = () =>
+      number === findSequence.current &&
+      currentDestination.current === "capture" &&
+      view === packetSearchView(infoRef.current);
+    const results: SearchResults = {
+      context: source.context,
+      hits: [],
+      index: -1,
+      busy: true,
+      limited: false,
+      error: "",
+    };
+    setSearchResults(results);
+    setSearchPage(0);
+    try {
+      if (searchScope === "selected" && !selection.current)
+        throw Error(t("请选择报文"));
+      if (
+        searchContent === "hex" &&
+        !/^(?:[0-9a-f]{2})+$/i.test(text.replace(/\s/g, ""))
+      )
+        throw Error(t("请输入完整的十六进制字节"));
+      const ids = await request<string[]>("searchPacketIds", {
+        context: source.context,
+        selected: searchScope === "selected" ? selection.current : null,
+      });
+      const hits: SearchHit[] = [];
+      for (
+        let i = 0;
+        isCurrent() && i < ids.length && hits.length < SEARCH_RESULT_LIMIT;
+        i += SEARCH_BATCH
+      ) {
+        const reply = await request<{
+          context: SourceContext;
+          hits: SearchHit[];
+        }>("searchPackets", {
+          context: source.context,
+          ids: ids.slice(i, i + SEARCH_BATCH),
+          query: { content: searchContent, text },
+        });
+        if (
+          !isCurrent() ||
+          contextKey(reply.context) !== contextKey(source.context)
+        )
+          return;
+        hits.push(...reply.hits);
+        if ((i / SEARCH_BATCH) % 4 === 0 && i + SEARCH_BATCH < ids.length) {
+          const partial = hits.slice(0, SEARCH_RESULT_LIMIT);
+          setSearchResults((old) => (old ? { ...old, hits: partial } : old));
+        }
+      }
+      if (isCurrent())
+        setSearchResults(
+          (old) =>
+            old && {
+              ...old,
+              hits: hits.slice(0, SEARCH_RESULT_LIMIT),
+              busy: false,
+              limited: hits.length >= SEARCH_RESULT_LIMIT,
+            },
+        );
+    } catch (error) {
+      if (isCurrent())
+        setSearchResults(
+          (old) =>
+            old && {
+              ...old,
+              busy: false,
+              error: t(String(error).replace(/^Error: /, "")),
+            },
+        );
+    }
+  };
+  const retainedFrom = info
+    ? BigInt(info.received) - BigInt(info.retained) + 1n
+    : 0n;
+  const evictedHit = (hit: SearchHit) => BigInt(hit.id) < retainedFrom;
+  const showSearchHit = async (index: number) => {
+    const results = searchResults;
+    const hit = results?.hits[index];
+    if (!results || !hit || !info || evictedHit(hit)) return;
+    const number = findSequence.current;
+    const navigation = ++searchNavigation.current;
+    const view = packetSearchView(info);
+    const valid = () =>
+      number === findSequence.current &&
+      navigation === searchNavigation.current &&
+      currentDestination.current === "capture" &&
+      view === packetSearchView(infoRef.current);
+    try {
+      const row = await request<number>("searchPosition", {
+        context: results.context,
+        id: hit.id,
+      });
+      if (!valid()) return;
+      const landing = { hit, token: String(navigation) };
+      requestedLanding.current = landing;
+      setSearchLanding(null);
+      setSearchResults((old) => old && { ...old, index, error: "" });
+      setSearchPage(Math.floor(index / SEARCH_RESULT_ROWS));
+      if (hit.fieldId) setDetailTab(0);
+      else if (hit.offset !== null) setDetailTab(1);
+      if (selection.current === hit.id)
+        void getDetails(hit.id, hit.offset ?? 0, false, landing);
+      choosePacket(hit.id, true);
+      virtual.scrollToIndex(row, { align: "center" });
+    } catch (error) {
+      if (valid()) {
+        const message = String(error);
+        setSearchResults(
+          (old) =>
+            old && {
+              ...old,
+              error: t(
+                message.includes("no longer retained") ? "报文已淘汰" : message,
+              ),
+            },
+        );
+      }
+    }
+  };
+  const moveSearch = (step: 1 | -1) => {
+    if (!searchResults?.hits.length) return;
+    const { hits, index } = searchResults;
+    for (let i = 0; i < hits.length; i++) {
+      const start = index < 0 && step === -1 ? 0 : index;
+      const next = (start + (i + 1) * step + hits.length) % hits.length;
+      if (!evictedHit(hits[next])) {
+        void showSearchHit(next);
+        break;
+      }
+    }
+  };
+  const searchNavigationControls = searchResults && (
+    <div className="search-navigation">
+      <span aria-live="polite">
+        {searchResults.index < 0 ? "–" : searchResults.index + 1} /{" "}
+        {searchResults.hits.length}
+      </span>
+      <button
+        className="compact"
+        title={t("上一个命中") + " · Shift+F3"}
+        aria-label={t("上一个命中")}
+        disabled={!searchResults.hits.length}
+        onClick={() => moveSearch(-1)}
+      >
+        ↑
+      </button>
+      <button
+        className="compact"
+        title={t("下一个命中") + " · F3"}
+        aria-label={t("下一个命中")}
+        disabled={!searchResults.hits.length}
+        onClick={() => moveSearch(1)}
+      >
+        ↓
+      </button>
+    </div>
+  );
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.isComposing) return;
+      if (e.isComposing || e.keyCode === 229) return;
+      if (!panel && find && destination === "capture" && e.key === "F3") {
+        e.preventDefault();
+        moveSearch(e.shiftKey ? -1 : 1);
+        return;
+      }
       const input = (e.target as HTMLElement).closest(
         "input,textarea,select,[contenteditable=true]",
       );
       if (e.key === "Escape" && !e.defaultPrevented) {
         setMenu(null);
-        setModal("");
-        setFind(false);
-        setHelpExpression(false);
+        closeModal();
+        closeFind();
+        setExamplesOpen(false);
       }
       if (e.ctrlKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -851,6 +1239,11 @@ function App({
         void applyFilter(draft).catch(onError);
         return;
       }
+      if (!panel && e.ctrlKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        openFind();
+        return;
+      }
       if (input && !(e.ctrlKey && e.key.toLowerCase() === "o")) return;
       if (e.ctrlKey && e.key.toLowerCase() === "o") {
         e.preventDefault();
@@ -859,11 +1252,6 @@ function App({
       if (e.ctrlKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
         if (!actions.save.disabled) actions.save.run();
-      }
-      if (e.ctrlKey && e.key.toLowerCase() === "f") {
-        e.preventDefault();
-        setDestination("capture");
-        setFind(true);
       }
       if (e.key === "F5") {
         e.preventDefault();
@@ -899,39 +1287,64 @@ function App({
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [prefs, info, field, selected, page, destination, recording, draft]);
+  }, [
+    prefs,
+    info,
+    field,
+    selected,
+    page,
+    destination,
+    recording,
+    draft,
+    find,
+    searchContent,
+    searchResults,
+    searchScope,
+  ]);
   useEffect(() => {
-    const started = performance.now(),
-      values: number[] = [],
-      intervalValues: number[] = [];
+    const started = performance.now();
+    const intervalValues: number[] = [];
+    let cumulative: number[] | null = null;
+    let active = true;
+    void invoke<boolean>("metrics_mode")
+      .then((enabled) => {
+        if (active && enabled) cumulative = [];
+      })
+      .catch(() => {});
+
     let previous = started;
     const timer = setInterval(() => {
       const now = performance.now();
       const delay = Math.max(0, now - previous - 20);
-      values.push(delay);
       intervalValues.push(delay);
-      if (values.length > 180000) values.shift();
+      if (cumulative) {
+        cumulative.push(delay);
+        if (cumulative.length > 180000) cumulative.shift();
+      }
       previous = now;
     }, 20);
     const report = setInterval(() => {
-      const sorted = [...values].sort((a, b) => a - b);
       const interval = intervalValues.splice(0).sort((a, b) => a - b);
-      invoke("gate_metrics", {
+      const sorted = cumulative && [...cumulative].sort((a, b) => a - b);
+      void invoke("gate_metrics", {
         metrics: {
           window: windowHandle.label,
-          elapsedMs: performance.now() - started,
-          renderedRows:
-            scroll.current?.querySelectorAll("[data-packet]").length ?? 0,
-          total: infoRef.current?.total ?? 0,
-          heartbeatP99Ms: sorted[Math.floor(sorted.length * 0.99)] ?? 0,
-          heartbeatMaxMs: sorted.at(-1) ?? 0,
-          heartbeatSamples: values.length,
           intervalP99Ms: interval[Math.floor(interval.length * 0.99)] ?? 0,
           intervalMaxMs: interval.at(-1) ?? 0,
+          ...(sorted && {
+            elapsedMs: performance.now() - started,
+            renderedRows:
+              scroll.current?.querySelectorAll("[data-packet]").length ?? 0,
+            total: infoRef.current?.total ?? 0,
+            heartbeatP99Ms: sorted[Math.floor(sorted.length * 0.99)] ?? 0,
+            heartbeatMaxMs: sorted.at(-1) ?? 0,
+            heartbeatSamples: sorted.length,
+          }),
         },
       }).catch(() => {});
     }, 2000);
     return () => {
+      active = false;
       clearInterval(timer);
       clearInterval(report);
     };
@@ -961,6 +1374,13 @@ function App({
   const capturing = ["starting", "capturing", "stopping"].includes(
     info?.captureState ?? "",
   );
+  const currentRecordingFilter =
+    capturing || info?.recording.active
+      ? info?.recording.filtered?.criteria
+      : undefined;
+  const recordingRules = info
+    ? recordingCriteria(currentRecordingFilter ?? info.filter, t)
+    : [];
   const openInspector = !!(inspector && selected);
   const narrow = size.width < 1120;
   const navigate = (next: Destination) => {
@@ -989,6 +1409,7 @@ function App({
     const trap = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
+        if (find) closeFind();
         closeInspector();
       }
       if (event.key === "Tab" && panel) {
@@ -1011,7 +1432,50 @@ function App({
     };
     panel?.addEventListener("keydown", trap);
     return () => panel?.removeEventListener("keydown", trap);
-  }, [openInspector, narrow, destination]);
+  }, [openInspector, narrow, destination, find]);
+  const modal = dialog.name;
+  const setModal = (name: string) =>
+    setDialog((current) =>
+      name ? { name, open: true } : { ...current, open: false },
+    );
+  useEffect(() => {
+    if (dialog.open || !dialog.name) return;
+    const duration = motionDuration("popover", 110);
+    const timer = window.setTimeout(
+      () => {
+        setDialog((current) =>
+          current === dialog ? { name: "", open: false } : current,
+        );
+      },
+      duration ? duration + 40 : 0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [dialog]);
+  const modalLauncher = useRef<HTMLElement | null>(null);
+  const closeModal = () => {
+    const launcher = modalLauncher.current;
+    modalLauncher.current = null;
+    setModal("");
+    if (launcher)
+      requestAnimationFrame(() => {
+        (launcher.isConnected &&
+        !launcher.closest("[inert]") &&
+        launcher.getClientRects().length
+          ? launcher
+          : document.querySelector<HTMLElement>(
+              ".pm-menu-toggle, .pm-global button",
+            )
+        )?.focus();
+      });
+  };
+  const openTool = (tool: WorkbenchTool, launcher?: HTMLElement) => {
+    modalLauncher.current =
+      launcher ??
+      (document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null);
+    setModal(tool);
+  };
   const showCommands = () => {
     setCommandQuery("");
     setModal("commands");
@@ -1041,7 +1505,7 @@ function App({
     open: {
       name: "打开",
       shortcut: "Ctrl+O",
-      disabled: info?.task.opening,
+      disabled: fileOpening || info?.task.opening,
       run: () => void open(),
     },
     save: {
@@ -1078,8 +1542,9 @@ function App({
       run: () => void applyFilter(emptyFilter()).catch(onError),
     },
     overview: { name: "流量总览", run: () => navigate("traffic") },
-    statistics: { name: "统计", run: () => setModal("statistics") },
-    diagnostics: { name: "诊断", run: () => setModal("diagnostics") },
+    recording: { name: "录制", run: () => openTool("recording") },
+    statistics: { name: "统计", run: () => openTool("statistics") },
+    diagnostics: { name: "诊断", run: () => openTool("diagnostics") },
     captureSettings: { name: "捕获设置", run: () => setModal("capture") },
     appearance: { name: "外观与语言", run: () => setModal("appearance") },
     resetLayout: {
@@ -1100,6 +1565,7 @@ function App({
     actions.tcp,
     actions.application,
     actions.overview,
+    actions.recording,
     actions.statistics,
     actions.diagnostics,
     actions.captureSettings,
@@ -1159,6 +1625,7 @@ function App({
         asMenuItem(actions.tcp),
         separator,
         asMenuItem(actions.undo),
+        asMenuItem(actions.clear),
         {
           label: t("最近筛选"),
           run: () => {
@@ -1207,8 +1674,6 @@ function App({
               }).catch(() => {});
           },
         },
-        asMenuItem(actions.statistics),
-        asMenuItem(actions.diagnostics),
         { label: t("命令面板") + " · Ctrl+K", run: showCommands },
       ]);
     }
@@ -1246,10 +1711,17 @@ function App({
         <MeridianShell
           destination={destination}
           onNavigate={navigate}
+          onTool={openTool}
           minimize={() => void windowHandle.minimize()}
           maximize={() => void windowHandle.toggleMaximize()}
           close={() => void windowHandle.close()}
-          onGlobal={setModal}
+          onGlobal={(item) => {
+            modalLauncher.current =
+              document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+            setModal(item);
+          }}
         >
           {(error || info?.error || info?.task.error) && (
             <InlineNotification
@@ -1295,16 +1767,13 @@ function App({
                       .catch(onError)
                   }
                   onClose={() => setAddresses(false)}
-                  onHelp={() => setHelpExpression(!helpExpression)}
+                  onExamples={() => setExamplesOpen((open) => !open)}
+                  examplesOpen={examplesOpen}
                 />
               </div>
             )}
-            {addresses && helpExpression && (
-              <div className="expression-help">
-                <div>
-                  {t("点击示例填入草稿，按 Enter 应用。")}{" "}
-                  {t("显示表达式筛选已接收报文；BPF 决定网卡采集范围。")}
-                </div>
+            {addresses && examplesOpen && (
+              <div className="expression-help" id="expression-examples">
                 <div className="examples">
                   {[
                     "tcp",
@@ -1325,7 +1794,6 @@ function App({
                     </button>
                   ))}
                 </div>
-                <div>{t("应用字段在分析完成前可能为未知。")}</div>
               </div>
             )}
             <div className="pm-capture-grid">
@@ -1355,23 +1823,9 @@ function App({
                     </Button>
                   )}
                   <PacketTableActions
-                    count={
-                      info
-                        ? Object.entries(info.filter.addresses).filter(
-                            ([key, value]) =>
-                              !key.endsWith("Direction") &&
-                              value !== "" &&
-                              value !== null,
-                          ).length +
-                          Number(!!info.filter.expression) +
-                          Number(!!info.filter.timeRange) +
-                          Number(!!info.filter.application)
-                        : 0
-                    }
                     filterOpen={addresses}
                     onFilter={() => setAddresses(!addresses)}
-                    onClear={actions.clear.run}
-                    onFind={() => setFind(!find)}
+                    onFind={find ? closeFind : openFind}
                     onColumns={(event) => openMenu(event, "columns")}
                     onExport={(event) => openMenu(event, "export")}
                     onMore={(event) => openMenu(event, "more")}
@@ -1476,39 +1930,174 @@ function App({
                   </div>
                 )}
                 {find && (
-                  <div className="find-bar">
-                    <Icon name="search" />
-                    <input
-                      value={query}
-                      autoFocus
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder={t("查找")}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && info)
-                          void request<string | null>("find", {
-                            context: info.context,
-                            query,
-                            after: selected,
-                          })
-                            .then((id) =>
-                              id
-                                ? request<number>("locate", {
-                                    context: info.context,
-                                    id,
-                                  }).then((index) => {
-                                    choosePacket(id);
-                                    virtual.scrollToIndex(index, {
-                                      align: "center",
-                                    });
-                                  })
-                                : setNotice(t("未找到匹配报文")),
-                            )
-                            .catch(onError);
+                  <div className="find-bar packet-search">
+                    <form
+                      className="search-controls"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void searchPacket(query);
                       }}
-                    />
-                    <button className="compact" onClick={() => setFind(false)}>
-                      {t("关闭")}
-                    </button>
+                    >
+                      <select
+                        aria-label={t("搜索内容")}
+                        value={searchContent === "hex" ? "text" : searchContent}
+                        onChange={(e) => {
+                          clearSearch();
+                          setSearchContent(e.target.value as SearchContent);
+                        }}
+                      >
+                        <option value="summary">{t("摘要")}</option>
+                        <option value="fields">{t("协议字段")}</option>
+                        <option value="text">{t("原始字节")}</option>
+                      </select>
+                      <select
+                        aria-label={t("搜索范围")}
+                        value={searchScope}
+                        onChange={(e) => {
+                          clearSearch();
+                          setSearchScope(
+                            e.target.value as "visible" | "selected",
+                          );
+                        }}
+                      >
+                        <option value="visible">{t("当前显示报文")}</option>
+                        <option value="selected">{t("所选报文")}</option>
+                      </select>
+                      {(searchContent === "text" ||
+                        searchContent === "hex") && (
+                        <select
+                          aria-label={t("字节编码")}
+                          value={searchContent}
+                          onChange={(e) => {
+                            clearSearch();
+                            setSearchContent(e.target.value as "text" | "hex");
+                          }}
+                        >
+                          <option value="text">UTF-8</option>
+                          <option value="hex">{t("十六进制")}</option>
+                        </select>
+                      )}
+                      <input
+                        ref={findInput}
+                        value={query}
+                        aria-label={t("查找")}
+                        maxLength={4096}
+                        placeholder={t("查找")}
+                        onChange={(e) => {
+                          clearSearch();
+                          setQuery(e.target.value);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key !== "Enter") return;
+                          e.preventDefault();
+                          e.stopPropagation();
+                          if (!e.nativeEvent.isComposing && e.keyCode !== 229)
+                            void searchPacket(e.currentTarget.value);
+                        }}
+                      />
+                      <button
+                        className="compact"
+                        type="submit"
+                        disabled={
+                          !query.trim() ||
+                          (searchScope === "selected" && !selected)
+                        }
+                      >
+                        {t(searchResults?.busy ? "重新搜索" : "查找")}
+                      </button>
+                      <button
+                        className="compact"
+                        type="button"
+                        onClick={closeFind}
+                      >
+                        {t("关闭")}
+                      </button>
+                    </form>
+                    {searchResults && (
+                      <>
+                        <div className="search-status">
+                          {searchNavigationControls}
+                          <span role="status">
+                            {searchResults.error ||
+                              (searchResults.busy
+                                ? t("搜索中")
+                                : searchResults.limited
+                                  ? t("已达到搜索结果上限")
+                                  : searchResults.hits.length === 0
+                                    ? t("未找到匹配报文")
+                                    : "")}
+                          </span>
+                          {searchResults.hits.length > SEARCH_RESULT_ROWS && (
+                            <div className="search-navigation">
+                              <button
+                                className="compact"
+                                aria-label={t("上一页")}
+                                disabled={searchPage === 0}
+                                onClick={() => setSearchPage(searchPage - 1)}
+                              >
+                                ‹
+                              </button>
+                              <span>
+                                {searchPage + 1}/
+                                {Math.ceil(
+                                  searchResults.hits.length /
+                                    SEARCH_RESULT_ROWS,
+                                )}
+                              </span>
+                              <button
+                                className="compact"
+                                aria-label={t("下一页")}
+                                disabled={
+                                  (searchPage + 1) * SEARCH_RESULT_ROWS >=
+                                  searchResults.hits.length
+                                }
+                                onClick={() => setSearchPage(searchPage + 1)}
+                              >
+                                ›
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        {!!searchResults.hits.length && (
+                          <ol
+                            className="search-results"
+                            aria-label={t("搜索结果")}
+                          >
+                            {searchResults.hits
+                              .slice(
+                                searchPage * SEARCH_RESULT_ROWS,
+                                (searchPage + 1) * SEARCH_RESULT_ROWS,
+                              )
+                              .map((hit, i) => {
+                                const index =
+                                  searchPage * SEARCH_RESULT_ROWS + i;
+                                const gone = evictedHit(hit);
+                                return (
+                                  <li key={index}>
+                                    <button
+                                      className="compact"
+                                      aria-current={
+                                        searchResults.index === index ||
+                                        undefined
+                                      }
+                                      disabled={gone}
+                                      title={
+                                        gone ? t("报文已淘汰") : hit.preview
+                                      }
+                                      onClick={() => void showSearchHit(index)}
+                                    >
+                                      <span>#{hit.id}</span>
+                                      <span>
+                                        {gone ? t("报文已淘汰") : hit.preview}
+                                      </span>
+                                    </button>
+                                  </li>
+                                );
+                              })}
+                          </ol>
+                        )}
+                      </>
+                    )}
                   </div>
                 )}
                 <div
@@ -1747,14 +2336,6 @@ function App({
                   )}
                   {!info?.total && (
                     <div className="empty empty-workspace">
-                      <Icon
-                        name={
-                          info?.filter.expression ||
-                          info?.filter.addresses.protocol
-                            ? "filter"
-                            : "tcp"
-                        }
-                      />
                       <strong>
                         {t(
                           info?.retained
@@ -1767,29 +2348,15 @@ function App({
                                 : "尚未开始",
                         )}
                       </strong>
-                      <p>{t("首次打开可从开始捕获或打开文件进入。")}</p>
-                      <div>
-                        <button onClick={() => void open()}>
-                          {t("打开文件")}
-                        </button>
-                        {info?.retained ? (
-                          <button
-                            onClick={() =>
-                              void applyFilter(emptyFilter()).catch(onError)
-                            }
-                          >
-                            {t("清空筛选")}
-                          </button>
-                        ) : (
-                          <button
-                            disabled={capturing || !prefs.device}
-                            className="primary"
-                            onClick={() => void start()}
-                          >
-                            {t("开始")}
-                          </button>
-                        )}
-                      </div>
+                      {info?.retained ? (
+                        <Button
+                          kind="ghost"
+                          size="sm"
+                          onClick={actions.clear.run}
+                        >
+                          {t("清空筛选")}
+                        </Button>
+                      ) : null}
                     </div>
                   )}
                 </div>
@@ -1834,9 +2401,12 @@ function App({
                           key={info?.context.dataGeneration + ":" + selected}
                           fields={details?.fields ?? []}
                           selected={field}
+                          reveal={
+                            searchLanding?.hit.fieldId
+                              ? searchLanding.token
+                              : undefined
+                          }
                           onSelect={selectField}
-                          help={help}
-                          setHelp={setHelp}
                           onMenu={(event, value) => fieldMenu(event, value)}
                         />
                       }
@@ -1844,6 +2414,18 @@ function App({
                         <Hex
                           page={bytes}
                           field={field?.field ?? null}
+                          range={
+                            searchLanding &&
+                            !searchLanding.hit.fieldId &&
+                            searchLanding.hit.offset !== null &&
+                            searchLanding.hit.length !== null
+                              ? {
+                                  offset: searchLanding.hit.offset,
+                                  length: searchLanding.hit.length,
+                                }
+                              : undefined
+                          }
+                          reveal={searchLanding?.token}
                           onPage={(offset) =>
                             selected && void getDetails(selected, offset, true)
                           }
@@ -1851,6 +2433,7 @@ function App({
                       }
                     />
                     <div className="pm-inspector-actions">
+                      {narrow && find && searchNavigationControls}
                       <Button
                         size="sm"
                         kind="ghost"
@@ -1889,6 +2472,7 @@ function App({
               }}
               onFilter={applyFilter}
               onError={onError}
+              onOpenCapture={() => navigate("files")}
               target={overviewTarget}
               chartStyle={
                 layout.trafficChartStyle === "area" ||
@@ -1905,7 +2489,7 @@ function App({
             className="pm-page pm-sessions"
             hidden={destination !== "sessions"}
           >
-            <ViewHeading title={t("会话")} source={info?.sourceName}>
+            <ViewHeading title={t("会话")}>
               <Button
                 kind="ghost"
                 size="sm"
@@ -1941,13 +2525,7 @@ function App({
                         <AnalysisPanel kind={kind} {...analysisProps} />
                       ) : (
                         <div className="pm-empty-session">
-                          <h2>{t("选择来源后查看会话")}</h2>
-                          <Button
-                            size="sm"
-                            onClick={() => setDestination("capture")}
-                          >
-                            {t("转到捕获")}
-                          </Button>
+                          <h2>{t("无会话")}</h2>
                         </div>
                       ))}
                   </TabPanel>
@@ -1955,6 +2533,21 @@ function App({
               </TabPanels>
             </Tabs>
           </section>
+          <CaptureFiles
+            active={destination === "files"}
+            busy={fileOpening || Boolean(info?.task.opening)}
+            directory={prefs.recording.directory}
+            recordingRevision={JSON.stringify([
+              info?.recording.active,
+              info?.recording.stopping,
+              info?.recording.files,
+            ])}
+            error={fileError}
+            onBrowse={() => void open()}
+            onOpen={(path) => void openFile(path)}
+            onRecording={(launcher) => openTool("recording", launcher)}
+            onClearError={() => setFileError(null)}
+          />
         </MeridianShell>
       )}
       <WorkbenchStatus
@@ -1965,8 +2558,15 @@ function App({
       {menu && <ContextMenu {...menu} onClose={() => setMenu(null)} />}
       {modal && (
         <ComposedModal
-          open
-          onClose={() => setModal("")}
+          open={dialog.open}
+          inert={!dialog.open}
+          onClose={closeModal}
+          onKeyDownCapture={(event) => {
+            if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            event.stopPropagation();
+            closeModal();
+          }}
           size="sm"
           className="pm-modal"
         >
@@ -1976,7 +2576,7 @@ function App({
                 {
                   commands: "命令面板",
                   settings: "设置",
-                  help: "帮助",
+                  help: "快捷键",
                   about: "关于",
                   appearance: "外观与语言",
                   capture: "捕获设置",
@@ -1986,17 +2586,15 @@ function App({
                 } as Record<string, string>
               )[modal] ?? "设置",
             )}
-            closeModal={() => setModal("")}
+            closeModal={closeModal}
+            iconDescription={t("关闭")}
           />
-          <ModalBody className="modal-body">
+          <ModalBody key={modal} className="modal-body">
             {modal === "settings" && (
               <div className="pm-settings-actions">
                 {[
                   actions.appearance,
                   actions.captureSettings,
-                  actions.statistics,
-                  actions.diagnostics,
-                  { name: "录制", run: () => setModal("recording") },
                   {
                     name: "TLS 密钥",
                     run: () =>
@@ -2032,11 +2630,6 @@ function App({
             )}
             {modal === "help" && (
               <div className="pm-help">
-                <p>
-                  {t(
-                    "打开文件或选择网卡开始捕获。选中报文可查看字段和原始字节。",
-                  )}
-                </p>
                 <dl>
                   {[
                     ["Ctrl+O", "打开文件"],
@@ -2064,8 +2657,7 @@ function App({
                   alt=""
                 />
                 <strong>{PRODUCT_NAME}</strong>
-                <p>{t("网络报文分析")}</p>
-                <p>{PREVIEW_VERSION}</p>
+                <span className="pm-version">{PREVIEW_VERSION}</span>
               </div>
             )}
             {modal === "commands" && (
@@ -2127,7 +2719,7 @@ function App({
             {modal === "capture" && (
               <>
                 <label>
-                  BPF
+                  {t("捕获筛选（BPF）")}
                   <input
                     value={prefs.bpf}
                     onChange={(e) =>
@@ -2137,9 +2729,6 @@ function App({
                     disabled={capturing}
                   />
                 </label>
-                <p className="muted">
-                  {t("显示表达式筛选已接收报文；BPF 决定网卡采集范围。")}
-                </p>
               </>
             )}
             {modal === "appearance" && (
@@ -2175,11 +2764,6 @@ function App({
                     <option value="en">English</option>
                   </select>
                 </label>
-                <p className="muted">
-                  {t(
-                    "选择旧版 preferences.json 或 INI。导入的偏好保存到 Packet Meridian。",
-                  )}
-                </p>
               </>
             )}
             {modal === "recording" && (
@@ -2193,6 +2777,62 @@ function App({
                   />
                   {t("启用滚动录制")}
                 </label>
+                <label>
+                  {t("录制范围")}
+                  <select
+                    value={prefs.recording.mode ?? "all"}
+                    disabled={capturing || info?.recording.active}
+                    onChange={(e) =>
+                      savePrefs({
+                        ...prefs,
+                        recording: {
+                          ...prefs.recording,
+                          mode: e.target.value as "all" | "matching",
+                        },
+                      })
+                    }
+                  >
+                    <option value="all">{t("全部捕获报文")}</option>
+                    <option value="matching">{t("仅录制匹配报文")}</option>
+                  </select>
+                </label>
+                {info &&
+                  ((prefs.recording.mode ?? "all") === "matching" ||
+                    info.recording.filtered) && (
+                    <div className="recording-criteria">
+                      <strong>
+                        {t(
+                          currentRecordingFilter
+                            ? "录制筛选快照"
+                            : "当前已应用的筛选",
+                        )}
+                      </strong>
+                      <ul>
+                        {(recordingRules.length
+                          ? recordingRules
+                          : [t("全部捕获报文")]
+                        ).map((text, index) => (
+                          <li key={index} title={text}>
+                            {text}
+                          </li>
+                        ))}
+                      </ul>
+                      {info.recording.filtered && (
+                        <dl>
+                          <dt>{t("已写入")}</dt>
+                          <dd>{info.recording.packets}</dd>
+                          <dt>{t("待判定")}</dt>
+                          <dd>{info.recording.filtered.pending}</dd>
+                          <dt>{t("未判定")}</dt>
+                          <dd>{info.recording.filtered.undetermined}</dd>
+                          <dt>{t("缓存淘汰")}</dt>
+                          <dd>{info.recording.filtered.evicted}</dd>
+                          <dt>{t("录制队列丢弃")}</dt>
+                          <dd>{info.recording.queueDropped ?? 0}</dd>
+                        </dl>
+                      )}
+                    </div>
+                  )}
                 <label>
                   {t("目录")}
                   <div className="input-action">
@@ -2285,7 +2925,9 @@ function App({
                     }
                   />
                 </label>
-                <p className="muted">{info?.recording.error}</p>
+                {info?.recording.error && (
+                  <p role="alert">{t(info.recording.error)}</p>
+                )}
               </>
             )}
             {modal === "diagnostics" && (
@@ -2301,23 +2943,18 @@ function App({
                 <dd>{info?.queueDropped}</dd>
                 <dt>{t("驱动丢弃")}</dt>
                 <dd>{info?.driverDropped ?? t("未知")}</dd>
-                <dt>{t("录制")}</dt>
-                <dd>
-                  {info?.recording.files.join("\n") ||
-                    info?.recording.error ||
-                    "—"}
-                </dd>
+                {info?.recording.error && (
+                  <>
+                    <dt>{t("录制")}</dt>
+                    <dd>{t(info.recording.error)}</dd>
+                  </>
+                )}
               </dl>
             )}
             {modal === "statistics" && info && (
               <StatisticsPanel info={info} onError={onError} />
             )}
           </ModalBody>
-          <ModalFooter>
-            <Button kind="secondary" onClick={() => setModal("")}>
-              {t("关闭")}
-            </Button>
-          </ModalFooter>
         </ComposedModal>
       )}
     </div>

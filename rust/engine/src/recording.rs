@@ -1,3 +1,4 @@
+use crate::filtered_recording::FilteredRecordingInfo;
 use etherscope_core::{
     file::{CaptureFormat, CaptureWriter, RawPacket},
     Error, Result,
@@ -16,10 +17,19 @@ use std::{
     thread::{self, JoinHandle},
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
+
 const QUEUE_LIMIT: u64 = 4 * 1024 * 1024;
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RecordingMode {
+    #[default]
+    All,
+    Matching,
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RecordingSettings {
+    pub mode: RecordingMode,
     pub directory: String,
     pub prefix: String,
     pub segment_mib: u32,
@@ -31,6 +41,7 @@ pub struct RecordingSettings {
 impl Default for RecordingSettings {
     fn default() -> Self {
         Self {
+            mode: RecordingMode::All,
             directory: String::new(),
             prefix: "EtherScope".into(),
             segment_mib: 64,
@@ -50,6 +61,9 @@ pub struct RecordingInfo {
     pub bytes: String,
     pub files: Vec<String>,
     pub error: String,
+    pub queue_dropped: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub filtered: Option<FilteredRecordingInfo>,
 }
 struct Shared {
     done: AtomicBool,
@@ -279,6 +293,7 @@ impl Recorder {
                 state.queued.fetch_sub(n, Ordering::Release);
                 state.stop.store(true, Ordering::Release);
                 let mut info = state.info.lock().unwrap_or_else(|e| e.into_inner());
+                info.queue_dropped += 1;
                 info.error = "Recording queue capacity reached; capture stopped".into();
             }
         })

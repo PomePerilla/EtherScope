@@ -18,6 +18,13 @@ describe("traffic overview", () => {
       },
       reference: { label: "", addresses: [], macs: [] },
     } as unknown as OverviewData;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
     const result = render(
       <OverviewSummary data={data} onReference={() => {}} />,
     );
@@ -31,6 +38,7 @@ describe("traffic overview", () => {
       result.container.querySelector(".overview-summary .down")?.textContent,
     ).toContain("4");
     result.unmount();
+    vi.unstubAllGlobals();
   });
   it("uses original frame bytes and the observed bucket duration", () => {
     const bin = {
@@ -93,6 +101,7 @@ describe("traffic chart rendering", () => {
     const ctx = {
       setTransform: vi.fn(),
       clearRect: vi.fn(),
+      drawImage: vi.fn(),
       setLineDash: vi.fn(),
       beginPath: vi.fn(),
       stroke: vi.fn(),
@@ -134,13 +143,14 @@ describe("traffic chart rendering", () => {
       theme: "dark",
     } as const;
     const chart = render(<TrafficPlot {...props} style="line" />);
-    expect(ctx.arc).toHaveBeenCalledTimes(4);
+    expect(ctx.arc).toHaveBeenCalledTimes(6);
     ctx.arc.mockClear();
     chart.rerender(<TrafficPlot {...props} style="bars" />);
     const bars = ctx.fillRect.mock.calls;
-    expect(bars).toHaveLength(4);
-    expect(bars.slice(0, 2).map((b) => b[1])).toEqual([24, 24]);
-    expect(bars.slice(2).map((b) => b[1])).toEqual([65, 65]);
+    expect(bars).toHaveLength(6);
+    expect(bars.slice(0, 2).every((b) => b[1] < 65)).toBe(true);
+    expect(bars.slice(3, 5).every((b) => b[1] === 65)).toBe(true);
+    expect(bars[0][3]).toBe(bars[3][3]);
     ctx.fillRect.mockClear();
     chart.rerender(<TrafficPlot {...props} style="bars" metric="count" />);
     expect(ctx.fillRect).toHaveBeenCalledTimes(6);

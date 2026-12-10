@@ -896,6 +896,7 @@ version = "3.0.0-preview.2"
 dependencies = [
  "etherscope-capture",
  "etherscope-core",
+ "memchr",
  "serde",
  "serde_json",
 ]

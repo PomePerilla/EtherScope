@@ -95,10 +95,6 @@ export function StatisticsPanel({
           }
         >
           <span>{row.protocol}</span>
-          <meter
-            value={Number(row.packets)}
-            max={Math.max(1, Number(data.packets))}
-          />
           <span>
             {row.visiblePackets} / {row.packets}
           </span>

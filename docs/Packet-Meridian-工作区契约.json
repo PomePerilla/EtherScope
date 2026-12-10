@@ -2,24 +2,63 @@
   "project": "Packet Meridian",
   "primary_task": "选择来源，捕获或打开报文，定位字段与字节",
   "layout": "monitor-analysis",
-  "destinations": ["capture", "traffic", "sessions"],
-  "source_context": ["source_id", "data_generation", "analysis_generation", "packet_id"],
+  "destinations": ["capture", "traffic", "sessions", "files"],
+  "sidebar_tools": ["录制", "统计", "诊断"],
+  "file_workspace": "最近 20 次成功打开的本地抓包与当前录制目录。目录只列出已完成的 PCAP、PCAPNG，文件打开成功后进入捕获页。",
+  "stream_bytes": "有效会话就绪后读取 4 KiB 页。等待、空方向、来源变更和失败在会话面板中显示。",
+  "source_context": [
+    "source_id",
+    "data_generation",
+    "analysis_generation",
+    "packet_id"
+  ],
   "actions": {
     "primary": "开始／停止",
     "secondary": ["打开文件", "筛选", "导出"],
     "analysis": ["TCP 会话", "应用分析"],
-    "more": ["统计", "诊断", "录制", "TLS 密钥", "外观与语言"]
+    "more": ["最近筛选", "跟随", "命令面板"]
   },
-  "states": ["idle", "starting", "capturing", "waiting", "empty_filtered", "opening", "exporting", "recording", "failed", "stopping"],
+  "states": [
+    "idle",
+    "starting",
+    "capturing",
+    "waiting",
+    "empty_filtered",
+    "opening",
+    "exporting",
+    "recording",
+    "failed",
+    "stopping"
+  ],
   "languages": ["zh-CN", "zh-TW", "en"],
   "minimum_window": [900, 580],
+  "typography": {
+    "body": [14, 20],
+    "label": [12, 16],
+    "section": [16, 22],
+    "title": [20, 28],
+    "data": "IBM Plex Mono 12/16"
+  },
+  "interface_copy": "使用短标签、状态、错误原因和可执行操作。字段与字节区直接显示数据，表达式示例按需展开。",
+  "motion": "采用 Carbon Productive 动效。控件反馈 70 ms，浮层 110 ms，面板及程序化视窗过渡 150 ms。触摸板和鼠标拖动按显示帧合并。松手提交最终坐标，取消清除待提交动作，图表保留完整快照。减少动态效果时直接切换。",
   "traffic_view": {
     "initial": "tracks",
     "viewport": "默认同屏显示流量汇总与协议轨道，共用可视时间范围；全程导航条显示统计波形、当前范围和左右平移。协议轨道读取保留报文，汇总沿用全程账本。",
-    "gestures": ["双指横滑", "捏合锚点缩放", "Shift 拖动", "中键拖动", "键盘左右及 + / - / 0"]
+    "rendering": "Canvas 完成绘制后整帧替换。目标视窗完全落在上一帧范围且有采样时，可预绘缩放结果。其余情况保留上一帧和刻度，等待期间暂停报文定位。流量与性能纵轴在低峰持续 1.2 秒后收缩。",
+    "gestures": [
+      "双指横滑",
+      "捏合锚点缩放",
+      "Shift 拖动",
+      "中键拖动",
+      "键盘左右及 + / - / 0"
+    ]
   },
   "verification": {
-    "sizes": [[900, 580], [1024, 768], [1440, 900]],
+    "sizes": [
+      [900, 580],
+      [1024, 768],
+      [1440, 900]
+    ],
     "themes": ["white", "g100"],
     "scales": [1, 1.5, 2],
     "performance": "普通和大消息各 60 秒、1,000 包／秒。记录整进程树私有内存峰值，不设固定验收上限。"

@@ -6,6 +6,7 @@ import {
   render,
   waitFor,
 } from "@testing-library/react";
+import { motionDuration } from "./presentation";
 import { TimelinePanel, relativeTime } from "./timeline";
 import {
   timeAt,
@@ -64,6 +65,7 @@ const props = () => ({
   onSeek: vi.fn(),
   onFilter: vi.fn(async () => {}),
   onError: vi.fn(),
+  onOpenCapture: vi.fn(),
 });
 beforeEach(() => {
   mocks.request.mockReset();
@@ -80,6 +82,7 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     scale() {},
     clearRect() {},
+    drawImage() {},
     beginPath() {},
     moveTo() {},
     lineTo() {},
@@ -94,6 +97,21 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+it("reads the same duration from source and minified production styles", () => {
+  const root = document.documentElement.style;
+  try {
+    for (const [css, expected] of [
+      ["150ms", 150],
+      [".15s", 150],
+      ["0ms", 0],
+    ] as const) {
+      root.setProperty("--pm-motion-panel", css);
+      expect(motionDuration("panel", 60)).toBe(expected);
+    }
+  } finally {
+    root.removeProperty("--pm-motion-panel");
+  }
 });
 describe("timeline ranges", () => {
   it("shows microseconds and nanoseconds for short captures", () => {
@@ -163,9 +181,7 @@ describe("timeline operations", () => {
   it("disables empty playback and ignores empty ruler and keyboard seek", async () => {
     mocks.request.mockResolvedValue(snapshot("0"));
     const r = render(<TimelinePanel {...props()} />);
-    await waitFor(() =>
-      expect(r.getByText("捕获或打开文件以浏览时间轴")).toBeTruthy(),
-    );
+    await waitFor(() => expect(r.getByText("无流量数据")).toBeTruthy());
     expect((r.getByLabelText("回放定位") as HTMLButtonElement).disabled).toBe(
       true,
     );
@@ -195,12 +211,12 @@ describe("timeline operations", () => {
     const pinch = wheel({ deltaY: -70, ctrlKey: true, clientX: 200 });
     fireEvent(surface, pinch);
     expect(pinch.defaultPrevented).toBe(true);
-    expect(rail().disabled).toBe(false);
+    await waitFor(() => expect(rail().disabled).toBe(false));
     const first = Number(rail().value);
     const lateral = wheel({ deltaX: 80, deltaY: 2 });
     fireEvent(surface, lateral);
     expect(lateral.defaultPrevented).toBe(true);
-    expect(Number(rail().value)).toBeGreaterThan(first);
+    await waitFor(() => expect(Number(rail().value)).toBeGreaterThan(first));
     await waitFor(() =>
       expect(
         mocks.request.mock.calls.some(
@@ -212,6 +228,126 @@ describe("timeline operations", () => {
       ).toBe(true),
     );
     expect(p.onSeek).not.toHaveBeenCalled();
+  });
+  it("keeps every pinch delta while committing only one viewport per frame", async () => {
+    const initial = snapshot();
+    const full = { start: initial.firstNs, end: initial.lastNs };
+    const r = render(<TimelinePanel {...props()} initialMode="tracks" />);
+    const surface = r.container.querySelector(".timeline-surface")!;
+    vi.spyOn(surface, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      width: 800,
+    } as DOMRect);
+    await waitFor(() =>
+      expect(
+        r.container.querySelector(".timeline-render-layer > canvas"),
+      ).toBeTruthy(),
+    );
+    let paint: FrameRequestCallback | undefined;
+    const queue = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((callback) => {
+        paint = callback;
+        return 1;
+      });
+    let expected = full;
+    for (let i = 0; i < 3; i++) {
+      fireEvent(
+        surface,
+        new WheelEvent("wheel", {
+          bubbles: true,
+          cancelable: true,
+          deltaY: -120,
+          ctrlKey: true,
+          clientX: 240,
+        }),
+      );
+      expected = zoomAt(full, expected, 0.3, Math.exp(-0.5));
+    }
+    expect(queue).toHaveBeenCalledTimes(1);
+    act(() => paint?.(performance.now()));
+    await waitFor(() =>
+      expect(mocks.request).toHaveBeenCalledWith(
+        "overview",
+        expect.objectContaining({
+          startNs: expected.start,
+          endNs: expected.end,
+        }),
+      ),
+    );
+  });
+  it("commits the release coordinates for the ruler and both selection controls", async () => {
+    const r = render(<TimelinePanel {...props()} initialMode="tracks" />);
+    const surface = r.container.querySelector(".timeline-surface")!;
+    const ruler = r.container.querySelector(".time-ruler")!;
+    vi.spyOn(surface, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      width: 800,
+    } as DOMRect);
+    const capture = (node: Element) =>
+      Object.assign(node, {
+        setPointerCapture: vi.fn(),
+        hasPointerCapture: () => true,
+        releasePointerCapture: vi.fn(),
+      });
+    const pointer = (node: Element, type: string, clientX: number) =>
+      fireEvent(
+        node,
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 1,
+          button: 0,
+          clientX,
+        }),
+      );
+    await waitFor(() =>
+      expect(
+        r.container.querySelector(".timeline-render-layer > canvas"),
+      ).toBeTruthy(),
+    );
+    capture(ruler);
+    const frame = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation(() => 99);
+    pointer(ruler, "pointerdown", 0);
+    pointer(ruler, "pointermove", 100);
+    pointer(ruler, "pointermove", 200);
+    expect(frame).toHaveBeenCalledTimes(1);
+    pointer(ruler, "pointercancel", 300);
+    expect(
+      mocks.request.mock.calls.every(([action]) => action !== "seekTraffic"),
+    ).toBe(true);
+    expect(r.container.querySelector(".timecode")?.getAttribute("title")).toBe(
+      snapshot().firstNs + " ns",
+    );
+
+    pointer(ruler, "pointerdown", 0);
+    pointer(ruler, "pointermove", 320);
+    pointer(ruler, "pointerup", 400);
+    await waitFor(() =>
+      expect(mocks.request).toHaveBeenCalledWith(
+        "seekTraffic",
+        expect.objectContaining({
+          timestampNs: "1700000000500000000",
+        }),
+      ),
+    );
+
+    fireEvent.click(r.getByRole("button", { name: "[ 入点" }));
+    const selection = r.container.querySelector<HTMLElement>(".work-range")!;
+    const start = selection.querySelector(".work-handle.start")!;
+    capture(start);
+    pointer(start, "pointerdown", 400);
+    pointer(start, "pointermove", 300);
+    pointer(start, "pointerup", 200);
+    expect(selection.style.left).toBe("25%");
+
+    capture(selection);
+    pointer(selection, "pointerdown", 400);
+    pointer(selection, "pointermove", 350);
+    pointer(selection, "pointerup", 300);
+    expect(selection.style.left).toBe("12.5%");
   });
   it("keeps the navigator current while zoomed into history outside the retained range", async () => {
     const origin = snapshot().firstNs;
@@ -277,7 +413,8 @@ describe("timeline operations", () => {
     );
     await waitFor(() => expect(r.getByText("仅历史统计")).toBeTruthy());
     await waitFor(() => expect(r.getByText("边界按桶")).toBeTruthy());
-    expect(r.getByRole("button", { name: "打开录制文件" })).toBeTruthy();
+    fireEvent.click(r.getByRole("button", { name: "打开录制文件" }));
+    expect(p.onOpenCapture).toHaveBeenCalledOnce();
     const range = () =>
       r.getByLabelText("平移时间轴").getAttribute("aria-valuetext");
     const fixedRange = range();
@@ -296,6 +433,169 @@ describe("timeline operations", () => {
       expect.objectContaining({ navigation: true, startNs: origin }),
     );
     expect(r.container.querySelector(".timeline-retained-mark")).toBeTruthy();
+  });
+  it("keeps the frame and rejects an outdated request during deep zoom", async () => {
+    const base = snapshot();
+    const responses: Array<{
+      query: { startNs: string; endNs: string };
+      finish: (data: TimelineData) => void;
+    }> = [];
+    mocks.request.mockImplementation((action, query) => {
+      if (action !== "overview") return Promise.resolve(null);
+      if (!query.startNs) return Promise.resolve(base);
+      return new Promise<TimelineData>((finish) => {
+        responses.push({ query, finish });
+      });
+    });
+    const p = props();
+    const r = render(<TimelinePanel {...p} initialMode="tracks" />);
+    const section = r.container.querySelector("section")!;
+    const surface = r.container.querySelector(".timeline-surface")!;
+    vi.spyOn(surface, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      width: 800,
+    } as DOMRect);
+    await waitFor(() =>
+      expect(
+        r.container.querySelector(".timeline-render-layer > canvas"),
+      ).toBeTruthy(),
+    );
+    const canvas = r.container.querySelector(".timeline-render-layer > canvas");
+    const pinch = () =>
+      fireEvent(
+        surface,
+        new WheelEvent("wheel", {
+          bubbles: true,
+          cancelable: true,
+          deltaY: -120,
+          ctrlKey: true,
+          clientX: 60,
+        }),
+      );
+    pinch();
+    await waitFor(() => expect(responses).toHaveLength(1));
+    for (let i = 0; i < 7; i++) pinch();
+    expect(r.getByText("正在更新视图")).toBeTruthy();
+    expect(r.container.querySelector(".timeline-render-layer > canvas")).toBe(
+      canvas,
+    );
+    expect(getComputedStyle(canvas!.parentElement!).visibility).not.toBe(
+      "hidden",
+    );
+    expect((r.getByText("查看对应报文") as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    fireEvent.keyDown(section, { key: "Home" });
+    expect(
+      mocks.request.mock.calls.every(([action]) => action === "overview"),
+    ).toBe(true);
+    const stale = responses[0];
+    await act(async () =>
+      stale.finish({
+        ...base,
+        viewStartNs: stale.query.startNs,
+        viewEndNs: stale.query.endNs,
+        revision: "stale",
+      }),
+    );
+    await waitFor(() => expect(responses).toHaveLength(2));
+    expect(r.getByText("正在更新视图")).toBeTruthy();
+    const latest = responses[1];
+    expect(
+      BigInt(latest.query.endNs) - BigInt(latest.query.startNs),
+    ).toBeLessThan(125_000_000n);
+    await act(async () =>
+      latest.finish({
+        ...base,
+        viewStartNs: latest.query.startNs,
+        viewEndNs: latest.query.endNs,
+        revision: "latest",
+      }),
+    );
+    expect(r.queryByText("正在更新视图")).toBeNull();
+    expect(r.container.querySelector(".timeline-render-layer > canvas")).toBe(
+      canvas,
+    );
+  });
+  it("keeps the prior trace and ruler while a quiet viewport is still pending", async () => {
+    const base = snapshot();
+    const at = (offset: number) =>
+      (BigInt(base.firstNs) + BigInt(offset)).toString();
+    const count = (packets: string) => ({
+      packets,
+      originalBytes: "0",
+      capturedBytes: "0",
+      directions: [],
+    });
+    const bin = (start: number, end: number, packets: string) => ({
+      startNs: at(start),
+      endNs: at(end),
+      durationNs: String(end - start),
+      counts: count(packets),
+    });
+    const trace = [bin(0, 10_000_000, "2"), bin(200_000_000, 800_000_000, "0")];
+    base.overview = {
+      reference: { addresses: [], macs: [] },
+      full: count("2"),
+      selected: count("2"),
+      scope: "full",
+      coverage: {},
+      applications: [],
+      fields: [],
+      bins: trace,
+      background: trace,
+    } as unknown as OverviewData;
+    let finish: (() => void) | undefined;
+    mocks.request.mockImplementation((action, query) => {
+      if (action !== "overview") return Promise.resolve(null);
+      if (!query.startNs) return Promise.resolve(base);
+      return new Promise<TimelineData>((resolve) => {
+        finish = () =>
+          resolve({
+            ...base,
+            viewStartNs: query.startNs,
+            viewEndNs: query.endNs,
+            overview: {
+              ...base.overview!,
+              selected: count("0"),
+              bins: [],
+              background: [],
+            },
+          });
+      });
+    });
+    const result = render(<TimelinePanel {...props()} initialMode="tracks" />);
+    const surface = result.container.querySelector(".timeline-surface")!;
+    const editor =
+      result.container.querySelector<HTMLElement>(".timeline-editor")!;
+    vi.spyOn(surface, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      width: 800,
+    } as DOMRect);
+    await waitFor(() => expect(editor.dataset.frameStart).toBe(base.firstNs));
+    const canvas = result.container.querySelector(".overview-traffic canvas");
+    fireEvent(
+      surface,
+      new WheelEvent("wheel", {
+        bubbles: true,
+        cancelable: true,
+        deltaY: -120,
+        ctrlKey: true,
+        clientX: 400,
+      }),
+    );
+    await waitFor(() => expect(editor.dataset.updating).toBe("true"));
+    expect(editor.dataset.frameStart).toBe(base.firstNs);
+    expect(editor.dataset.frameEnd).toBe(base.lastNs);
+    expect(result.container.querySelector(".overview-traffic canvas")).toBe(
+      canvas,
+    );
+    await waitFor(() => expect(finish).toBeDefined());
+    await act(async () => finish?.());
+    expect(editor.dataset.updating).toBeUndefined();
+    expect(BigInt(editor.dataset.frameStart!)).toBeGreaterThan(
+      BigInt(base.firstNs),
+    );
   });
   it("ANDs work area with the complete current filter", async () => {
     const p = props();

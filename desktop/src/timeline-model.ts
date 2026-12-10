@@ -195,3 +195,14 @@ export function relativeTime(
   const fraction = (delta % 1000000000n) / 10n ** BigInt(9 - precision);
   return `${sign}${String(seconds / 60n).padStart(2, "0")}:${String(seconds % 60n).padStart(2, "0")}.${String(fraction).padStart(precision, "0")}`;
 }
+
+export function sameSpan(a: TimeSpan | null, b: TimeSpan | null) {
+  return (
+    a === b ||
+    (a !== null && b !== null && a.start === b.start && a.end === b.end)
+  );
+}
+
+export function overlapsSpan(a: TimeSpan, b: TimeSpan) {
+  return BigInt(a.start) <= BigInt(b.end) && BigInt(b.start) <= BigInt(a.end);
+}

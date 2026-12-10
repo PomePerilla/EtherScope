@@ -1,5 +1,7 @@
 # EtherScope v2.3.0
 
+**Packet Meridian 3.0.0-preview.2** · [Windows 下載](https://github.com/PomePerilla/EtherScope/releases/tag/v3.0.0-preview.2) · [Rust/Tauri 構建指南](desktop/README.md)
+
 [English](README.md) | [简体中文](README.zh-CN.md) | 繁體中文
 
 Windows x64 網路協定分析器。

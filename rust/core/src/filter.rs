@@ -648,6 +648,10 @@ fn compare(actual: &Value, expected: &Literal, kind: Kind, op: &str) -> bool {
     }
 }
 impl Expression {
+    pub fn references_any(&self, fields: &[&str]) -> bool {
+        self.nodes.iter().any(|node|
+            matches!(node, Node::Predicate { field, .. } if fields.contains(&field.as_str())))
+    }
     pub fn evaluate(&self, p: &Packet, facts: Option<&Facts>) -> Truth {
         fn visit(e: &Expression, i: usize, p: &Packet, f: Option<&Facts>) -> Truth {
             use Truth::*;

@@ -1,6 +1,8 @@
 //! Bounded source ownership, task lifetimes and presentation-only queries.
+mod filtered_recording;
 pub mod overview;
 pub mod recording;
+pub mod search;
 pub mod session;
 mod task;
 pub mod timeline;
@@ -12,7 +14,8 @@ use etherscope_core::{
     tcp::{self, StreamResult},
     AnalysisStatus, Error, Result, SourceContext,
 };
-use recording::{Recorder, RecordingInfo, RecordingSettings};
+use filtered_recording::FilteredRecording;
+use recording::{Recorder, RecordingInfo, RecordingMode, RecordingSettings};
 use serde::{Deserialize, Serialize};
 use session::{DisplayFilter, RecentFilter, Session, Sort};
 use std::{
@@ -52,13 +55,35 @@ pub struct ViewInfo {
     pub task: TaskInfo,
     pub recording: RecordingInfo,
 }
+#[derive(Clone, Debug, Serialize)]
+pub struct PacketMatch {
+    pub id: String,
+    pub index: usize,
+}
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TaskInfo {
     pub opening: bool,
+    pub file_open: Option<FileOpen>,
     pub exporting: bool,
     pub export_progress: u64,
     pub error: String,
+}
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileOpen {
+    pub id: String,
+    pub path: String,
+    pub state: FileOpenState,
+    pub error: String,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FileOpenState {
+    Opening,
+    Opened,
+    Failed,
+    Cancelled,
 }
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -178,6 +203,30 @@ pub struct AnalysisInfo {
     pub first_key: Option<String>,
     pub requested_selection: Option<String>,
     pub stream: Option<Arc<StreamResult>>,
+    pub stream_availability: StreamAvailability,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum StreamState {
+    Unselected,
+    Pending,
+    Ready,
+    Unavailable,
+    Stale,
+    Failed,
+}
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamAvailability {
+    pub state: StreamState,
+    pub revision: Option<String>,
+    pub error: Option<String>,
+}
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamPage {
+    pub availability: StreamAvailability,
+    pub page: Option<BytePage>,
 }
 struct AnalysisOutput {
     binding: Binding,
@@ -191,6 +240,7 @@ struct AnalysisOutput {
 struct AnalysisTask {
     job: Job<AnalysisOutput>,
     binding: Binding,
+    needs_stream: bool,
 }
 pub struct Engine {
     sources: [Session; 2],
@@ -204,13 +254,17 @@ pub struct Engine {
     driver_dropped: Option<u64>,
     queue_dropped: u64,
     open_job: Option<Job<Session>>,
+    file_open: Option<FileOpen>,
+    opened_capture: Option<PathBuf>,
     export_job: Option<Job<()>>,
     task_error: String,
     recorder: Option<Recorder>,
     last_recording: RecordingInfo,
+    filtered_recording: Option<FilteredRecording>,
     bindings: BTreeMap<String, Binding>,
     analysis_tasks: BTreeMap<String, AnalysisTask>,
     analyses: BTreeMap<String, AnalysisOutput>,
+    stream_failure: Option<(String, String)>,
     keys: Arc<KeyLog>,
     last_analysis: Instant,
     notified_revision: String,
@@ -232,13 +286,17 @@ impl Default for Engine {
             driver_dropped: None,
             queue_dropped: 0,
             open_job: None,
+            file_open: None,
+            opened_capture: None,
             export_job: None,
             task_error: String::new(),
             recorder: None,
             last_recording: RecordingInfo::default(),
+            filtered_recording: None,
             bindings: BTreeMap::new(),
             analysis_tasks: BTreeMap::new(),
             analyses: BTreeMap::new(),
+            stream_failure: None,
             keys: Arc::new(KeyLog::default()),
             last_analysis: Instant::now(),
             notified_revision: String::new(),
@@ -282,13 +340,14 @@ impl Engine {
             filter.application = None;
         }
         session.apply_filter(filter, false)?;
+        self.opened_capture = Some(path.to_path_buf());
         self.sources[1] = session;
         self.current = 1;
         self.invalidate_source(1);
         self.changed();
         Ok(())
     }
-    pub fn open_async(&mut self, path: PathBuf) -> Result<()> {
+    pub fn open_async(&mut self, path: PathBuf, id: String) -> Result<()> {
         if self.open_job.is_some() {
             return Err(invalid("A file is already opening"));
         }
@@ -296,11 +355,21 @@ impl Engine {
         context.data_generation += 1;
         context.analysis_generation += 1;
         self.task_error.clear();
+        let display_path = path.to_string_lossy().into_owned();
         self.open_job = Some(Job::start("open-capture", move |cancel, _| {
             Session::read(&path, context, cancel)
         })?);
+        self.file_open = Some(FileOpen {
+            id,
+            path: display_path,
+            state: FileOpenState::Opening,
+            error: String::new(),
+        });
         self.changed();
         Ok(())
+    }
+    pub fn take_opened_capture(&mut self) -> Option<PathBuf> {
+        self.opened_capture.take()
     }
     pub fn switch_source(&mut self, source: u8) -> Result<()> {
         if source > 1 {
@@ -330,15 +399,18 @@ impl Engine {
     pub fn info(&self) -> ViewInfo {
         let s = &self.sources[self.current];
         let counters = self.capture.as_ref().map(|c| &c.counters);
+        let recording = self.recording_info();
+        let recording_revision = recording.filtered.as_ref().map(|f| f.revision());
         ViewInfo {
             context: s.context,
             revision: format!(
-                "{}:{}:{}",
+                "{}:{}:{}:{}:{recording_revision:?}",
                 self.revision,
                 s.revision,
                 self.export_job
                     .as_ref()
-                    .map_or(0, |j| j.progress.load(Ordering::Relaxed))
+                    .map_or(0, |j| j.progress.load(Ordering::Relaxed)),
+                recording.packets
             ),
             source_name: s.name.clone(),
             source_path: s.path.clone(),
@@ -368,6 +440,7 @@ impl Engine {
             sort: s.sort.clone(),
             task: TaskInfo {
                 opening: self.open_job.is_some(),
+                file_open: self.file_open.clone(),
                 exporting: self.export_job.is_some(),
                 export_progress: self
                     .export_job
@@ -375,11 +448,19 @@ impl Engine {
                     .map_or(0, |j| j.progress.load(Ordering::Relaxed)),
                 error: self.task_error.clone(),
             },
-            recording: self
-                .recorder
-                .as_ref()
-                .map_or_else(|| self.last_recording.clone(), |r| r.info()),
+            recording,
         }
+    }
+    fn recording_info(&self) -> RecordingInfo {
+        let Some(recorder) = &self.recorder else {
+            return self.last_recording.clone();
+        };
+        let mut info = recorder.info();
+        info.filtered = self
+            .filtered_recording
+            .as_ref()
+            .map(FilteredRecording::info);
+        info
     }
     pub fn rows(&self, context: SourceContext, offset: usize, count: usize) -> Result<PacketPage> {
         let s = self.source(context)?;
@@ -486,20 +567,27 @@ impl Engine {
         context: SourceContext,
         query: &str,
         after: Option<u64>,
-    ) -> Result<Option<String>> {
+    ) -> Result<Option<PacketMatch>> {
         if query.len() > 4096 {
             return Err(invalid("Search text exceeds limit"));
         }
+        if self.current != context.source_id as usize {
+            return Err(invalid("Source differs; switch back to the bound source"));
+        }
         let s = self.source(context)?;
+        if query.trim().is_empty() {
+            return Ok(None);
+        }
         let text = query.to_ascii_lowercase();
         let start = after
             .and_then(|id| s.visible.iter().position(|v| *v == id))
             .map_or(0, |n| n + 1);
-        for id in s
+        for (index, id) in s
             .visible
             .iter()
+            .enumerate()
             .skip(start)
-            .chain(s.visible.iter().take(start))
+            .chain(s.visible.iter().enumerate().take(start))
         {
             let p = s.packet(*id)?;
             if format!(
@@ -509,7 +597,10 @@ impl Engine {
             .to_ascii_lowercase()
             .contains(&text)
             {
-                return Ok(Some(id.to_string()));
+                return Ok(Some(PacketMatch {
+                    id: id.to_string(),
+                    index,
+                }));
             }
         }
         Ok(None)
@@ -604,8 +695,25 @@ impl Engine {
         if self.recorder.is_some() {
             return Err(invalid("Recording is still finishing"));
         }
-        let recorder = recording.map(Recorder::start).transpose()?;
-        let recording_observer = recorder.as_ref().map(Recorder::observer);
+        let mut filtered = recording
+            .as_ref()
+            .filter(|settings| settings.mode == RecordingMode::Matching)
+            .map(|_| FilteredRecording::new(&self.sources[self.current]))
+            .transpose()?;
+        let recorder = recording
+            .map(|mut settings| {
+                if filtered.is_some() {
+                    settings.format = CaptureFormat::Pcapng;
+                }
+                Recorder::start(settings)
+            })
+            .transpose()?;
+        let mut recording_observer = recorder.as_ref().map(Recorder::observer);
+        if let Some(filter) = &mut filtered {
+            if let Some(observer) = recording_observer.take() {
+                filter.attach(observer);
+            }
+        }
         let name = device.clone();
         self.sources[0].reset(name.clone());
         self.sources[0].external_overview = true;
@@ -657,7 +765,9 @@ impl Engine {
             }
             Ok(session)
         })?);
+        self.last_recording = RecordingInfo::default();
         self.recorder = recorder;
+        self.filtered_recording = filtered;
         self.invalidate_source(0);
         self.current = 0;
         self.capture_state = "starting".into();
@@ -800,20 +910,24 @@ impl Engine {
         if let Some(id) = &binding.conversation_id {
             s.conversation(id.parse().map_err(|_| invalid("Invalid conversation ID"))?)?;
         }
-        if binding.packet_id.is_none() && binding.conversation_id.is_none() {
-            if panel != "tcp" {
-                return Err(invalid("Select a packet or conversation"));
-            }
-            self.bindings.insert(panel.into(), binding);
-            self.changed();
-            return Ok(());
+        if binding.packet_id.is_none() && binding.conversation_id.is_none() && panel != "tcp" {
+            return Err(invalid("Select a packet or conversation"));
+        }
+        if panel == "tcp" {
+            self.stream_failure = None;
         }
         self.bindings.insert(panel.into(), binding.clone());
-        self.schedule_analysis(binding)?;
+        let result = self.schedule_analysis(binding.clone());
+        if let Err(error) = &result {
+            self.note_stream_failure(&binding, error);
+        }
         self.changed();
-        Ok(())
+        result
     }
     fn schedule_analysis(&mut self, binding: Binding) -> Result<()> {
+        if binding.conversation_id.is_none() && binding.packet_id.is_none() {
+            return Ok(());
+        }
         let key = binding.key();
         if self.analysis_tasks.contains_key(&key) {
             return Ok(());
@@ -938,8 +1052,14 @@ impl Engine {
                 incremental: Some(incremental),
             })
         })?;
-        self.analysis_tasks
-            .insert(key, AnalysisTask { job, binding });
+        self.analysis_tasks.insert(
+            key,
+            AnalysisTask {
+                job,
+                binding,
+                needs_stream,
+            },
+        );
         Ok(())
     }
     pub fn analysis_info(&self, panel: &str) -> Result<AnalysisInfo> {
@@ -1036,6 +1156,7 @@ impl Engine {
                     .collect()
             }),
             stream: output.filter(|_| events).and_then(|v| v.stream.clone()),
+            stream_availability: self.stream_availability(binding),
         })
     }
     pub fn unbind_analysis(&mut self, panel: &str) {
@@ -1050,33 +1171,84 @@ impl Engine {
         }
         self.changed();
     }
+    fn note_stream_failure(&mut self, binding: &Binding, error: &Error) {
+        let key = binding.key();
+        if binding.conversation_id.is_some()
+            && self
+                .bindings
+                .get("tcp")
+                .is_some_and(|active| active.key() == key)
+        {
+            self.stream_failure = Some((key, error.to_string()));
+        }
+    }
+    fn stream_availability(&self, binding: &Binding) -> StreamAvailability {
+        let status = |state| StreamAvailability {
+            state,
+            revision: None,
+            error: None,
+        };
+        if self.bindings.get("tcp") != Some(binding) {
+            return status(StreamState::Stale);
+        }
+        let Ok(source) = self.source(binding.context) else {
+            return status(StreamState::Stale);
+        };
+        let Some(id) = binding
+            .conversation_id
+            .as_deref()
+            .and_then(|id| id.parse().ok())
+        else {
+            return status(StreamState::Unselected);
+        };
+        if source.conversations.find(id).is_none() {
+            return status(StreamState::Unavailable);
+        }
+        let key = binding.key();
+        if let Some(output) = self
+            .analyses
+            .get(&key)
+            .filter(|output| output.stream.is_some())
+        {
+            return StreamAvailability {
+                state: StreamState::Ready,
+                revision: Some(output.revision.to_string()),
+                error: None,
+            };
+        }
+        if let Some((_, error)) = self.stream_failure.as_ref().filter(|(id, _)| id == &key) {
+            return StreamAvailability {
+                state: StreamState::Failed,
+                revision: None,
+                error: Some(error.clone()),
+            };
+        }
+        status(StreamState::Pending)
+    }
     pub fn stream_bytes(
         &self,
         binding: &Binding,
         direction: usize,
         offset: usize,
-    ) -> Result<BytePage> {
-        self.source(binding.context)?;
+    ) -> Result<StreamPage> {
         if direction > 1 {
             return Err(invalid("Invalid direction"));
         }
-        let stream = self
+        let availability = self.stream_availability(binding);
+        let page = self
             .analyses
             .get(&binding.key())
-            .and_then(|v| v.stream.as_ref())
-            .ok_or_else(|| invalid("Stream is not ready"))?;
-        let bytes: Vec<u8> = stream.directions[direction]
-            .blocks
-            .iter()
-            .filter(|b| !b.bytes.is_empty())
-            .flat_map(|b| b.bytes.iter().copied())
-            .collect();
-        Ok(byte_page(
-            binding.context,
-            &format!("stream:{direction}"),
-            &bytes,
-            offset,
-        ))
+            .and_then(|output| output.stream.as_ref())
+            .filter(|_| availability.state == StreamState::Ready)
+            .map(|stream| {
+                stream_page(
+                    binding.context,
+                    direction,
+                    &stream.directions[direction],
+                    offset,
+                )
+            });
+        Ok(StreamPage { availability, page })
     }
     pub fn message(&self, binding: &Binding, key: &str) -> Result<&Message> {
         if !self.bindings.values().any(|b| b == binding) {
@@ -1195,8 +1367,16 @@ impl Engine {
             self.changed();
         }
         if let Some(result) = self.open_job.as_mut().and_then(Job::poll) {
-            self.open_job = None;
+            let cancelled = self
+                .open_job
+                .take()
+                .is_some_and(|job| job.cancel.load(Ordering::Acquire));
+            let attempt = self
+                .file_open
+                .as_mut()
+                .expect("A file job owns an open attempt");
             match result {
+                _ if cancelled => attempt.state = FileOpenState::Cancelled,
                 Ok(mut session) => {
                     let mut filter = self.sources[1].filter.clone();
                     if filter
@@ -1207,11 +1387,16 @@ impl Engine {
                         filter.application = None;
                     }
                     let _ = session.apply_filter(filter, false);
+                    self.opened_capture = Some(PathBuf::from(&session.path));
                     self.sources[1] = session;
                     self.current = 1;
+                    attempt.state = FileOpenState::Opened;
                     self.invalidate_source(1);
                 }
-                Err(e) => self.task_error = e.to_string(),
+                Err(e) => {
+                    attempt.state = FileOpenState::Failed;
+                    attempt.error = e.to_string();
+                }
             }
             self.changed();
         }
@@ -1251,6 +1436,9 @@ impl Engine {
                     c.request_stop();
                     break;
                 }
+                if let Some(filter) = &mut self.filtered_recording {
+                    filter.enqueue(&self.sources[0], Instant::now());
+                }
             }
             if self.recorder.as_ref().is_some_and(Recorder::failed) {
                 c.request_stop();
@@ -1263,6 +1451,9 @@ impl Engine {
                         self.capture_error = format!("临时缓存写入失败，请检查磁盘空间：{error}");
                         break;
                     }
+                    if let Some(filter) = &mut self.filtered_recording {
+                        filter.enqueue(&self.sources[0], Instant::now());
+                    }
                 }
                 self.queue_dropped = c.counters.queue_dropped.load(Ordering::Relaxed);
                 let dropped = c.counters.driver_dropped.load(Ordering::Relaxed);
@@ -1270,14 +1461,19 @@ impl Engine {
                 if let Err(e) = c.finish() {
                     self.capture_error = e.to_string();
                 }
-                self.capture_state = if self.capture_error.is_empty() {
-                    "idle"
+                if let Some(filter) = &mut self.filtered_recording {
+                    filter.begin_stop(Instant::now());
+                    self.capture_state = "stopping".into();
                 } else {
-                    "failed"
-                }
-                .into();
-                if let Some(r) = &mut self.recorder {
-                    r.stop();
+                    self.capture_state = if self.capture_error.is_empty() {
+                        "idle"
+                    } else {
+                        "failed"
+                    }
+                    .into();
+                    if let Some(r) = &mut self.recorder {
+                        r.stop();
+                    }
                 }
                 self.changed();
             }
@@ -1285,19 +1481,23 @@ impl Engine {
                 self.sources[0].reindex();
             }
         }
-        if self.recorder.as_ref().is_some_and(Recorder::finished) {
-            let mut r = self.recorder.take().unwrap();
-            self.last_recording = r.info();
-            r.wait();
-            self.changed();
-        }
+
         let completed: Vec<_> = self
             .analysis_tasks
             .iter_mut()
             .filter_map(|(k, t)| t.job.poll().map(|r| (k.clone(), r)))
             .collect();
+        let analysis_updated = !completed.is_empty();
         for (key, result) in completed {
-            self.analysis_tasks.remove(&key);
+            let task = self
+                .analysis_tasks
+                .remove(&key)
+                .expect("Completed job was registered");
+            if let Err(error) = &result {
+                if task.needs_stream && !task.job.cancel.load(Ordering::Acquire) {
+                    self.note_stream_failure(&task.binding, error);
+                }
+            }
             if let Ok(output) = result {
                 if let Ok(s) = self.source_mut(output.binding.context) {
                     s.apply_analysis_updates(
@@ -1309,8 +1509,44 @@ impl Engine {
                     while s.indexed_revisions.len() > 11024 {
                         s.indexed_revisions.pop_first();
                     }
+                    if output.stream.is_some()
+                        && self
+                            .stream_failure
+                            .as_ref()
+                            .is_some_and(|(failure_key, _)| failure_key == &key)
+                    {
+                        self.stream_failure = None;
+                    }
                     self.analyses.insert(key, output);
                 }
+            }
+            self.changed();
+        }
+        if let Some(filter) = &mut self.filtered_recording {
+            let now = Instant::now();
+            if analysis_updated {
+                filter.update(&self.sources[0], now);
+            } else {
+                filter.flush(&self.sources[0], now);
+            }
+            if filter.ready_to_stop() {
+                if let Some(recorder) = &mut self.recorder {
+                    recorder.stop();
+                }
+            }
+        }
+        let capture_finished = self.capture.is_none() && self.capture_start.is_none();
+        if capture_finished && self.recorder.as_ref().is_some_and(Recorder::finished) {
+            self.last_recording = self.recording_info();
+            self.filtered_recording = None;
+            self.recorder.take().unwrap().wait();
+            if self.capture_state == "stopping" {
+                self.capture_state = if self.capture_error.is_empty() {
+                    "idle"
+                } else {
+                    "failed"
+                }
+                .into();
             }
             self.changed();
         }
@@ -1319,22 +1555,34 @@ impl Engine {
             self.last_analysis = Instant::now();
             let bindings: Vec<_> = self.bindings.values().cloned().collect();
             for b in bindings {
-                let _ = self.schedule_analysis(b);
+                if self
+                    .stream_failure
+                    .as_ref()
+                    .is_some_and(|(key, _)| key == &b.key())
+                {
+                    continue;
+                }
+                if let Err(error) = self.schedule_analysis(b.clone()) {
+                    if self.source(b.context).is_ok() {
+                        self.note_stream_failure(&b, &error);
+                    }
+                }
             }
             let mut used: std::collections::BTreeSet<_> =
                 self.bindings.values().map(Binding::key).collect();
-            let mut background = vec![];
+            used.extend(self.analysis_tasks.keys().cloned());
+            let mut background = self
+                .filtered_recording
+                .as_ref()
+                .map_or_else(Vec::new, |filter| {
+                    filter.pending_bindings(&self.sources[0], &mut used)
+                });
             for source in &self.sources {
                 if !source.expression.requires_applications
                     && source.filter.application.is_none()
                     && self.overview_interest != Some(source.context)
                 {
                     continue;
-                }
-                for (key, task) in &self.analysis_tasks {
-                    if task.binding.context == source.context {
-                        used.insert(key.clone());
-                    }
                 }
                 let mut seen = std::collections::BTreeSet::new();
                 for packet in source.packets.iter().rev() {
@@ -1363,8 +1611,9 @@ impl Engine {
                         view_generation: 0,
                     };
                     let key = binding.key();
-                    if source.indexed_revisions.get(&key) != Some(&packet.summary.id) {
-                        used.insert(key);
+                    if source.indexed_revisions.get(&key) != Some(&packet.summary.id)
+                        && used.insert(key)
+                    {
                         background.push(binding);
                         break;
                     }
@@ -1397,12 +1646,20 @@ impl Engine {
         self.stop_capture();
         if let Some(j) = &mut self.capture_start {
             j.wait();
-            if let Some(Ok(mut c)) = j.poll() {
+            if let Some(Ok(c)) = j.poll() {
                 c.request_stop();
-                let _ = c.finish();
+                self.capture = Some(c);
             }
         }
         self.capture_start = None;
+        if self.filtered_recording.is_some() {
+            let deadline =
+                Instant::now() + filtered_recording::STOP_WAIT + Duration::from_millis(100);
+            while self.recorder.is_some() && Instant::now() < deadline {
+                self.pump();
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
         if let Some(mut c) = self.capture.take() {
             c.request_stop();
             let _ = c.finish();
@@ -1426,13 +1683,42 @@ impl Drop for Engine {
         self.shutdown();
     }
 }
+fn page_bounds(total: usize, offset: usize) -> (usize, usize) {
+    let start = (offset / 4096).min(total.saturating_sub(1) / 4096) * 4096;
+    (start, (start + 4096).min(total))
+}
+fn stream_page(
+    context: SourceContext,
+    direction: usize,
+    stream: &tcp::StreamDirection,
+    offset: usize,
+) -> BytePage {
+    let total = stream.blocks.iter().map(|block| block.bytes.len()).sum();
+    let (start, end) = page_bounds(total, offset);
+    let mut bytes = Vec::with_capacity(end - start);
+    let mut cursor = 0;
+    for block in &stream.blocks {
+        let next = cursor + block.bytes.len();
+        if next > start && cursor < end {
+            let slice_start = start.saturating_sub(cursor);
+            let slice_end = end.min(next) - cursor;
+            bytes.extend_from_slice(&block.bytes[slice_start..slice_end]);
+        }
+        if next >= end {
+            break;
+        }
+        cursor = next;
+    }
+    BytePage {
+        context,
+        id: format!("stream:{direction}"),
+        offset: start,
+        total,
+        bytes,
+    }
+}
 fn byte_page(context: SourceContext, id: &str, data: &[u8], offset: usize) -> BytePage {
-    let start = if data.is_empty() {
-        0
-    } else {
-        (offset / 4096).min((data.len() - 1) / 4096) * 4096
-    };
-    let end = (start + 4096).min(data.len());
+    let (start, end) = page_bounds(data.len(), offset);
     BytePage {
         context,
         id: id.into(),
@@ -1447,6 +1733,131 @@ mod tests {
     fn sample() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/synthetic-protocols.pcap")
     }
+    #[test]
+    fn stream_waits_for_reassembly_and_checks_the_exact_view_binding() {
+        let mut engine = Engine::default();
+        engine.open(&sample()).unwrap();
+        let context = engine.info().context;
+        let mut binding = Binding {
+            context,
+            packet_id: None,
+            conversation_id: None,
+            view_generation: 0,
+        };
+        engine.bind_analysis("tcp", binding.clone()).unwrap();
+        let initial = engine.analysis_view("tcp", 0, 1, None, false).unwrap();
+        assert_eq!(initial.stream_availability.state, StreamState::Unselected);
+        assert!(engine
+            .stream_bytes(&initial.binding, 0, 0)
+            .unwrap()
+            .page
+            .is_none());
+
+        binding.conversation_id = Some(engine.conversations(context).unwrap()[0].id.clone());
+        engine.bind_analysis("tcp", binding.clone()).unwrap();
+        let first = engine.analysis_info("tcp").unwrap().binding;
+        let pending = engine.stream_bytes(&first, 0, 0).unwrap();
+        assert_eq!(pending.availability.state, StreamState::Pending);
+        assert!(pending.page.is_none());
+
+        engine.bind_analysis("tcp", binding).unwrap();
+        let latest = engine.analysis_info("tcp").unwrap().binding;
+        assert_ne!(first.view_generation, latest.view_generation);
+        assert_eq!(
+            engine
+                .stream_bytes(&first, 0, 0)
+                .unwrap()
+                .availability
+                .state,
+            StreamState::Stale
+        );
+        let deadline = Instant::now() + Duration::from_secs(2);
+        loop {
+            engine.pump();
+            let reply = engine.stream_bytes(&latest, 0, 0).unwrap();
+            if let Some(page) = reply.page {
+                assert_eq!(reply.availability.state, StreamState::Ready);
+                assert_eq!(page.context, context);
+                assert_eq!(page.offset, 0);
+                assert!(page.bytes.len() <= 4096);
+                let light = engine.analysis_view("tcp", 0, 1, None, false).unwrap();
+                assert!(light.stream.is_none());
+                assert_eq!(light.stream_availability.state, StreamState::Ready);
+                break;
+            }
+            assert!(Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        engine.open(&sample()).unwrap();
+        assert_eq!(
+            engine
+                .stream_bytes(&latest, 1, 0)
+                .unwrap()
+                .availability
+                .state,
+            StreamState::Stale
+        );
+    }
+
+    #[test]
+    fn stream_page_copies_intersections_in_order_and_supports_empty_directions() {
+        let context = Engine::default().info().context;
+        let a = vec![3; 4093];
+        let b = vec![5; 12];
+        let direction = tcp::StreamDirection {
+            blocks: [a, b]
+                .into_iter()
+                .map(|bytes| tcp::StreamBlock {
+                    sequence: 0,
+                    length: bytes.len(),
+                    packet_id: "1".into(),
+                    bytes,
+                    raw_offset: 0,
+                })
+                .collect(),
+            ..Default::default()
+        };
+        let page = stream_page(context, 0, &direction, 0);
+        assert_eq!(page.total, 4105);
+        assert_eq!(&page.bytes[4093..], &[5; 3]);
+        let last = stream_page(context, 0, &direction, usize::MAX);
+        assert_eq!((last.offset, last.bytes), (4096, vec![5; 9]));
+        let empty = stream_page(context, 1, &Default::default(), 8192);
+        assert_eq!((empty.offset, empty.total, empty.bytes.len()), (0, 0, 0));
+    }
+
+    #[test]
+    fn failed_or_cancelled_open_leaves_the_current_capture_available() {
+        let mut engine = Engine::default();
+        engine.open(&sample()).unwrap();
+        assert!(engine.take_opened_capture().is_some());
+        let context = engine.info().context;
+        for (path, id, expected) in [
+            (
+                sample().with_extension("missing.pcap"),
+                "missing",
+                FileOpenState::Failed,
+            ),
+            (sample(), "cancel", FileOpenState::Cancelled),
+        ] {
+            engine.open_async(path, id.to_owned()).unwrap();
+            if expected == FileOpenState::Cancelled {
+                engine.cancel_task("open");
+            }
+            let deadline = Instant::now() + Duration::from_secs(2);
+            while engine.info().task.opening {
+                engine.pump();
+                assert!(Instant::now() < deadline);
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            let info = engine.info();
+            let attempt = info.task.file_open.unwrap();
+            assert_eq!((attempt.id.as_str(), attempt.state), (id, expected));
+            assert_eq!(info.context, context);
+            assert!(engine.take_opened_capture().is_none());
+        }
+    }
+
     #[test]
     fn reset_invalidates_same_packet_number() {
         let mut e = Engine::default();
@@ -1488,6 +1899,25 @@ mod tests {
         e.undo_filter(c).unwrap();
         assert_eq!(e.info().total, original);
     }
+    #[test]
+    fn find_returns_the_visible_index_without_selecting() {
+        let mut engine = Engine::default();
+        engine.open(&sample()).unwrap();
+        let context = engine.info().context;
+        let original = engine.info().selected_packet;
+        let first = engine.find(context, "1", None).unwrap().unwrap();
+        assert_eq!(engine.sources[1].visible[first.index].to_string(), first.id);
+        let next = engine
+            .find(context, "1", Some(first.id.parse().unwrap()))
+            .unwrap()
+            .unwrap();
+        assert_eq!(engine.sources[1].visible[next.index].to_string(), next.id);
+        assert_eq!(engine.info().selected_packet, original);
+        assert!(engine.find(context, "  ", None).unwrap().is_none());
+        engine.switch_source(0).unwrap();
+        assert!(engine.find(context, "1", None).is_err());
+    }
+
     #[test]
     fn locate_checks_source_filter_and_retention() {
         let mut e = Engine::default();
